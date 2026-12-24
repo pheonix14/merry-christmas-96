@@ -4,7 +4,6 @@ import {
   validateCardInput,
   normalizeGuestbookEntry,
   parseGuestbookIssueBody,
-  buildGuestbookIssueUrl,
   encodeCardHash,
   decodeCardHash,
 } from './validation.js';
@@ -807,8 +806,6 @@ function main() {
   const gbMsgErr = document.getElementById('gb-message-error');
   const gbErrorSummary = document.getElementById('gb-error-summary');
   const gbCharCount = document.getElementById('gb-char-count');
-  const gbPublishBox = document.getElementById('gb-publish-box');
-  const gbGithubLink = document.getElementById('gb-github-link');
   const gbStampOptions = document.getElementById('gb-stamp-options');
 
   let remoteEntries = [];
@@ -865,16 +862,12 @@ function main() {
     date.textContent = formatDateShort(entry.createdAt);
     foot.append(date);
 
-    if (entry.url) {
+    if (entry.url && entry.source !== 'local') {
       const link = document.createElement('a');
       link.href = entry.url;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.textContent = entry.source === 'local'
-        ? 'Publish on GitHub ↗'
-        : entry.source === 'starter'
-          ? 'Visit GitHub ↗'
-          : 'View Issue ↗';
+      link.textContent = entry.source === 'starter' ? 'Visit GitHub ↗' : 'View Issue ↗';
       foot.append(link);
     }
 
@@ -963,7 +956,6 @@ function main() {
     closeDrawer({ returnFocus: false });
     lastOpener = opener || null;
     clearFormErrors();
-    if (gbPublishBox) gbPublishBox.hidden = true;
     if (dialog && typeof dialog.showModal === 'function') {
       dialog.showModal();
       gbName?.focus();
@@ -1010,7 +1002,6 @@ function main() {
       return;
     }
 
-    const issueUrl = buildGuestbookIssueUrl(checked.value, APP_CONFIG);
     const entry = normalizeGuestbookEntry({
       id: `local-${Date.now()}`,
       name: checked.value.name,
@@ -1018,7 +1009,7 @@ function main() {
       message: checked.value.message,
       createdAt: new Date().toISOString(),
       source: 'local',
-      url: issueUrl,
+      url: '',
     });
     if (entry) {
       localEntries = [entry, ...localEntries].slice(0, 10);
@@ -1026,19 +1017,15 @@ function main() {
     }
 
     renderGuestbook();
-    if (gbGithubLink) gbGithubLink.href = issueUrl;
-    if (gbPublishBox) {
-      gbPublishBox.hidden = false;
-      gbPublishBox.scrollIntoView({ behavior: getReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
-    }
-    if (guestStatusEl) guestStatusEl.textContent = 'Message saved! Click Post Publicly on GitHub to share with all visitors.';
+    if (guestStatusEl) guestStatusEl.textContent = 'Message saved to your wall.';
     gbForm.reset();
     if (gbCharCount) gbCharCount.textContent = '0 / 280';
+    closeGuestbookModal();
 
     addCheer(50);
     audio.playSfx('gift');
     fx.spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 26);
-    showToast('Saved! Click Post on GitHub to share.');
+    showToast('Message saved!');
   });
 
   document.getElementById('guestbook-refresh-btn')?.addEventListener('click', () => {

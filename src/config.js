@@ -13,12 +13,12 @@ export const APP_CONFIG = Object.freeze({
 });
 
 export const STAMPS = Object.freeze([
-  { id: 'santa', glyph: '🎅', label: 'Santa' },
-  { id: 'tree', glyph: '🎄', label: 'Tree' },
-  { id: 'snowman', glyph: '⛄', label: 'Snowman' },
-  { id: 'star', glyph: '⭐', label: 'Star' },
-  { id: 'gift', glyph: '🎁', label: 'Gift' },
-  { id: 'gamepad', glyph: '🎮', label: '90s Gamer' },
+  { id: 'santa', label: 'Santa' },
+  { id: 'tree', label: 'Tree' },
+  { id: 'snowman', label: 'Snowman' },
+  { id: 'star', label: 'Star' },
+  { id: 'gift', label: 'Gift' },
+  { id: 'gamepad', label: 'Gamer' },
 ]);
 
 export const STAMP_IDS = Object.freeze(STAMPS.map((s) => s.id));
@@ -28,14 +28,14 @@ export const CARD_THEMES = Object.freeze(['midnight', 'win95', 'arcade', 'candy'
 export const LIGHT_MODES = Object.freeze(['classic', 'disco', 'warm', 'off']);
 
 export const ORNAMENTS = Object.freeze([
-  { id: 'bauble-red', glyph: '🔴', label: 'Red Bauble', color: '#ff425c' },
-  { id: 'star-gold', glyph: '⭐', label: 'Gold Star', color: '#ffd94a' },
-  { id: 'candy', glyph: '🍬', label: 'Candy', color: '#ff8ec7' },
-  { id: 'bell', glyph: '🔔', label: 'Gold Bell', color: '#ffcf40' },
-  { id: 'flake', glyph: '❄️', label: 'Snowflake', color: '#7be8ff' },
-  { id: 'heart', glyph: '💚', label: 'Pine Heart', color: '#39ff9c' },
-  { id: 'bow', glyph: '🎀', label: 'Ribbon Bow', color: '#ff5f85' },
-  { id: 'gift', glyph: '🎁', label: 'Mini Gift', color: '#ffd166' },
+  { id: 'bauble-red', label: 'Bauble', color: '#ff425c' },
+  { id: 'star-gold', label: 'Star', color: '#ffd94a' },
+  { id: 'candy', label: 'Candy', color: '#ff8ec7' },
+  { id: 'bell', label: 'Bell', color: '#ffcf40' },
+  { id: 'flake', label: 'Flake', color: '#7be8ff' },
+  { id: 'heart', label: 'Heart', color: '#39ff9c' },
+  { id: 'bow', label: 'Bow', color: '#ff5f85' },
+  { id: 'gift', label: 'Gift', color: '#ffd166' },
 ]);
 
 export const ORNAMENT_IDS = Object.freeze(ORNAMENTS.map((o) => o.id));

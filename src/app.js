@@ -29,6 +29,7 @@ import { resolveRoute, ROUTE_META } from './router.js';
 import { buildVisitCounterUrl, parseVisitCount, resolveFallbackVisits } from './visits.js';
 import { JingleAudioEngine } from './jingle-audio.js';
 import { initParallaxAndSnow } from './parallax.js';
+import { createSprite } from './sprites.js';
 
 const STORAGE_KEYS = {
   tree: 'xmas96:tree',
@@ -57,24 +58,14 @@ function writeJson(key, value) {
   }
 }
 
-function stampGlyph(stampId) {
-  const found = STAMPS.find((s) => s.id === stampId);
-  return found ? found.glyph : '🎅';
-}
-
-function ornamentInfo(ornamentId) {
-  return ORNAMENTS.find((o) => o.id === ornamentId) || ORNAMENTS[0];
-}
-
-function formatDateShort(iso) {
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return 'Dec 25';
-  return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
 function main() {
   const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
   const getReducedMotion = () => reducedMotionMq.matches;
+
+  // Populate static pixel sprites on launcher cards
+  document.querySelectorAll('[data-sprite]').forEach((slot) => {
+    slot.replaceChildren(createSprite(slot.dataset.sprite, 32));
+  });
 
   // ==================== TOAST & CHEER ====================
   const toastEl = document.getElementById('toast');
@@ -387,9 +378,7 @@ function main() {
       btn.type = 'button';
       btn.className = 'orn-btn';
       btn.setAttribute('aria-pressed', String(orn.id === selectedOrnamentId));
-      const icon = document.createElement('span');
-      icon.textContent = orn.glyph;
-      icon.setAttribute('aria-hidden', 'true');
+      const icon = createSprite(orn.id, 22);
       const label = document.createElement('span');
       label.textContent = orn.label;
       btn.append(icon, label);
@@ -415,7 +404,7 @@ function main() {
         span.className = 'placed-ornament';
         span.style.left = `${item.x}%`;
         span.style.top = `${item.y}%`;
-        span.textContent = ornamentInfo(item.ornamentId).glyph;
+        span.append(createSprite(item.ornamentId, 24));
         ornamentLayer.append(span);
       }
     }
@@ -572,7 +561,6 @@ function main() {
   const arcadeStatusEl = document.getElementById('arcade-status');
   const arcadeStartBtn = document.getElementById('arcade-start-btn');
 
-  const TARGET_GLYPHS = { snowman: '⛄', elf: '🧝', star: '⭐', coal: '🪨' };
   let arcadeState = createArcadeState(readJson(STORAGE_KEYS.highScore, 0));
   let arcadeTickTimer = null;
   let arcadeSpawnTimer = null;
@@ -608,7 +596,10 @@ function main() {
       const kind = arcadeState.slots[i];
       btn.dataset.kind = kind || '';
       const sprite = btn.querySelector('.slot-sprite');
-      if (sprite) sprite.textContent = kind ? TARGET_GLYPHS[kind] : '';
+      if (sprite) {
+        sprite.replaceChildren();
+        if (kind) sprite.append(createSprite(kind, 42));
+      }
       btn.setAttribute('aria-label', kind ? `Slot ${i + 1}: ${kind}` : `Slot ${i + 1}: empty`);
     });
   }
@@ -839,10 +830,16 @@ function main() {
       radio.value = stamp.id;
       if (idx === 0) radio.checked = true;
       const text = document.createElement('span');
-      text.textContent = `${stamp.glyph} ${stamp.label}`;
-      label.append(radio, text);
+      text.textContent = stamp.label;
+      label.append(radio, createSprite(stamp.id, 18), text);
       gbStampOptions.append(label);
     });
+  }
+
+  function formatDateShort(iso) {
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) return 'Dec 25';
+    return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   }
 
   function createGuestEntryNode(entry) {
@@ -852,10 +849,10 @@ function main() {
     head.className = 'guest-entry-head';
     const author = document.createElement('span');
     author.className = 'guest-author';
-    author.textContent = `${stampGlyph(entry.stamp)} ${entry.name}`;
+    author.append(createSprite(entry.stamp, 18), document.createTextNode(entry.name));
     const badge = document.createElement('span');
     badge.className = `guest-badge source-${entry.source}`;
-    badge.textContent = entry.source === 'local' ? 'PENDING LOCAL' : entry.source === 'starter' ? 'HOST' : 'PUBLIC';
+    badge.textContent = entry.source === 'local' ? 'LOCAL' : entry.source === 'starter' ? 'HOST' : 'PUBLIC';
     head.append(author, badge);
 
     const msg = document.createElement('p');
@@ -915,9 +912,9 @@ function main() {
       remoteEntries = (Array.isArray(data) ? data : [])
         .map((e) => normalizeGuestbookEntry(e))
         .filter(Boolean);
-      if (guestSyncEl) guestSyncEl.textContent = `Loaded ${remoteEntries.length} shared messages`;
+      if (guestSyncEl) guestSyncEl.textContent = `${remoteEntries.length} messages`;
     } catch {
-      if (guestSyncEl) guestSyncEl.textContent = 'Offline — showing saved local wall';
+      if (guestSyncEl) guestSyncEl.textContent = 'Offline';
     }
 
     if (checkLiveApi) {
@@ -944,7 +941,7 @@ function main() {
           const existingIds = new Set(live.map((e) => e.id));
           const starters = remoteEntries.filter((e) => e.source === 'starter' && !existingIds.has(e.id));
           remoteEntries = [...live, ...starters];
-          if (guestSyncEl) guestSyncEl.textContent = `Live synced (${live.length} GitHub issues)`;
+          if (guestSyncEl) guestSyncEl.textContent = `Synced (${live.length} public)`;
         }
       } catch {
         // Keep guestbook.json silently if rate-limited or offline.
@@ -1041,7 +1038,7 @@ function main() {
     addCheer(50);
     audio.playSfx('gift');
     fx.spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 26);
-    showToast('Saved to Home + Wall! Post on GitHub to share globally.');
+    showToast('Saved! Click Post on GitHub to share.');
   });
 
   document.getElementById('guestbook-refresh-btn')?.addEventListener('click', () => {

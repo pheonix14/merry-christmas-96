@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#050817" />
   <meta
     name="description"
-    content="XMAS '96 Arcade OS — A 90s retro interactive parallax Merry Christmas web app with Jingle Bells chiptune music, separate game pages, live visits counter, and shared guestbook. Developed by pheonix14."
+    content="XMAS '96 Arcade OS — A 90s retro Merry Christmas web app with Jingle Bells music, holiday mini-games, live visits counter, and guestbook. Developed by pheonix14."
   />
   <title>XMAS '96 Arcade OS — Merry Christmas by pheonix14</title>
   <link
@@ -33,7 +33,7 @@
   <canvas id="snow-canvas" aria-hidden="true"></canvas>
   <div class="crt-overlay" aria-hidden="true"></div>
 
-  <!-- ==================== FIXED 90s TOP BAR WITH BURGER MENU ==================== -->
+  <!-- Fixed 90s Top Bar -->
   <header class="topbar">
     <button
       id="burger-btn"
@@ -50,7 +50,7 @@
     <a class="brand-link" href="#/">XMAS '96</a>
 
     <div class="topbar-right">
-      <span class="visit-pill" id="top-visit-pill" title="Live global visit counter">
+      <span class="visit-pill" id="top-visit-pill" title="Live visit counter">
         <span class="live-dot" id="top-live-dot" aria-hidden="true"></span>
         <span id="top-visit-count">---</span>
       </span>
@@ -70,41 +70,35 @@
     </div>
   </header>
 
-  <!-- ==================== BURGER NAVIGATION DRAWER ==================== -->
+  <!-- Burger Navigation Drawer -->
   <div id="nav-backdrop" class="nav-backdrop" hidden></div>
   <nav id="nav-drawer" class="nav-drawer" aria-label="App pages navigation" hidden>
     <div class="win-titlebar holiday">
-      <span class="win-title-text"><span class="win-icon" aria-hidden="true">🎄</span> START MENU '96</span>
+      <span class="win-title-text">START MENU '96</span>
       <button id="drawer-close-btn" class="win-chip" type="button" aria-label="Close navigation menu">X</button>
     </div>
     <div class="drawer-body">
       <a class="drawer-link" href="#/" data-route-link="home">
-        <span class="win-icon" aria-hidden="true">🏠</span>
         <span class="drawer-label">HOME</span>
-        <span class="drawer-meta">PARALLAX</span>
+        <span class="drawer-meta">START</span>
       </a>
       <a class="drawer-link" href="#/tree" data-route-link="tree">
-        <span class="win-icon" aria-hidden="true">🎄</span>
         <span class="drawer-label">TREE_DEC.EXE</span>
         <span class="drawer-meta" id="nav-meta-tree">0 ORN</span>
       </a>
       <a class="drawer-link" href="#/gifts" data-route-link="gifts">
-        <span class="win-icon" aria-hidden="true">🎁</span>
         <span class="drawer-label">GIFTS_96.ZIP</span>
         <span class="drawer-meta" id="nav-meta-gifts">0/9</span>
       </a>
       <a class="drawer-link" href="#/game" data-route-link="game">
-        <span class="win-icon" aria-hidden="true">⛄</span>
         <span class="drawer-label">SNOWBALL.EXE</span>
         <span class="drawer-meta" id="nav-meta-game">HI 0</span>
       </a>
       <a class="drawer-link" href="#/card" data-route-link="card">
-        <span class="win-icon" aria-hidden="true">💾</span>
         <span class="drawer-label">CARD_MAKER.EXE</span>
-        <span class="drawer-meta">E-CARD</span>
+        <span class="drawer-meta">CARD</span>
       </a>
       <a class="drawer-link" href="#/guestbook" data-route-link="guestbook">
-        <span class="win-icon" aria-hidden="true">✉</span>
         <span class="drawer-label">GUESTBOOK.TXT</span>
         <span class="drawer-meta" id="nav-meta-gb">0 MSG</span>
       </a>
@@ -112,7 +106,7 @@
       <hr class="drawer-sep" />
 
       <button class="btn-retro btn-gold drawer-cta js-open-guestbook" type="button">
-        ✉ LEAVE A MESSAGE
+        LEAVE A MESSAGE
       </button>
       <div class="drawer-toggles">
         <button id="drawer-crt-btn" class="btn-retro btn-sm" type="button" aria-pressed="true">CRT: ON</button>
@@ -132,10 +126,10 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <!-- ==================== FLOATING WINAMP JINGLEBOX ==================== -->
+  <!-- Floating JingleBox Player -->
   <aside id="jinglebox" class="jinglebox is-collapsed" aria-label="JingleBox 96 music player">
     <div class="win-titlebar">
-      <span class="win-title-text"><span class="win-icon" aria-hidden="true">🎵</span> JINGLEBOX</span>
+      <span class="win-title-text">JINGLEBOX '96</span>
       <div class="win-controls">
         <button
           id="jingle-mini-play-btn"
@@ -179,7 +173,7 @@
     </div>
   </aside>
 
-  <!-- ==================== MULTI-PAGE MAIN CONTENT ==================== -->
+  <!-- Main Multi-Page Content -->
   <main id="main-content" class="app-main">
 
     <!-- PAGE: HOME (#/) -->
@@ -238,7 +232,7 @@
           id="santa-btn"
           class="santa-fly-btn"
           type="button"
-          aria-label="Click flying Santa's sleigh for a bonus surprise!"
+          aria-label="Click flying Santa's sleigh for a bonus!"
         >
           <svg width="160" height="54" viewBox="0 0 168 58" aria-hidden="true">
             <line x1="68" y1="30" x2="146" y2="28" stroke="#ffd94a" stroke-width="2" />
@@ -278,25 +272,24 @@
         </div>
 
         <div class="hero-content">
-          <div class="hero-badge">★ EST. DEC 25, 1996 · 16-BIT STEREO ★</div>
+          <div class="hero-badge">★ EST. DEC 25, 1996 ★</div>
           <h1 class="hero-title">MERRY CHRISTMAS</h1>
           <p class="hero-subtitle">XMAS '96 ARCADE OS</p>
           <p class="hero-lead">
-            Play <strong>Jingle Bells</strong> chiptune music, jump between retro mini-game pages using the menu,
-            and leave a public message for everyone!
+            Play <strong>Jingle Bells</strong>, explore retro mini-games, and leave a wish for everyone!
           </p>
           <div class="hero-actions">
             <button id="hero-play-btn" class="btn-retro btn-holly" type="button">
               ▶ PLAY JINGLE BELLS
             </button>
             <button class="btn-retro btn-gold js-open-guestbook" type="button">
-              ✉ LEAVE A MESSAGE
+              LEAVE A MESSAGE
             </button>
             <button id="hero-explore-btn" class="btn-retro btn-pine" type="button">
-              🎮 PLAY GAMES
+              PLAY GAMES
             </button>
           </div>
-          <div class="hero-credit-chip">DEVELOPED BY PHEONIX14 · MOBILE &amp; DESKTOP</div>
+          <div class="hero-credit-chip">DEVELOPED BY PHEONIX14</div>
         </div>
       </div>
 
@@ -304,10 +297,10 @@
       <div class="ticker-strip" role="region" aria-label="Holiday ticker and live visits counter">
         <div class="marquee-viewport">
           <div class="marquee-track">
-            *** WELCOME TO XMAS '96 ARCADE OS *** MERRY CHRISTMAS &amp; HAPPY HOLIDAYS ***
-            CLICK SANTA FLYING OVER THE MOON FOR +100 CHEER ***
-            OPEN ☰ MENU TO SWITCH BETWEEN GAMES &amp; APPS ***
-            LEAVE A MESSAGE SO OTHER VISITORS CAN READ IT ***
+            *** MERRY CHRISTMAS &amp; HAPPY HOLIDAYS ***
+            CLICK SANTA IN THE SKY FOR +100 CHEER ***
+            PRESS PLAY FOR JINGLE BELLS ***
+            OPEN MENU TO SWITCH GAMES ***
             DEVELOPED BY PHEONIX14 ***
           </div>
         </div>
@@ -317,62 +310,62 @@
             <span id="visit-mode-label">VISITS</span>
             <span id="hit-counter">---</span>
           </span>
-          <span class="odometer" title="Your holiday cheer score">CHEER <span id="cheer-score">0</span></span>
+          <span class="odometer" title="Holiday cheer score">CHEER <span id="cheer-score">0</span></span>
           <button id="crt-toggle-btn" class="btn-retro btn-sm" type="button" aria-pressed="true">CRT: ON</button>
         </div>
       </div>
 
       <div class="desktop">
-        <!-- Launcher Grid for Separate Pages -->
-        <section id="home-apps" class="launcher-section" aria-label="Choose a holiday app page">
-          <h2 class="section-heading">★ CHOOSE A HOLIDAY PAGE ★</h2>
+        <!-- Launcher Grid -->
+        <section id="home-apps" class="launcher-section" aria-label="Holiday apps">
+          <h2 class="section-heading">★ PICK A GAME ★</h2>
           <div class="launcher-grid">
             <a class="launcher-card" href="#/tree">
-              <span class="launcher-icon" aria-hidden="true">🎄</span>
+              <span class="launcher-sprite" data-sprite="tree" aria-hidden="true"></span>
               <h3>TREE DECORATOR</h3>
-              <p>Hang pixel ornaments &amp; switch tree lights</p>
+              <p>Hang ornaments and switch lights</p>
               <span class="launcher-progress" id="card-prog-tree">0 ornaments</span>
             </a>
             <a class="launcher-card" href="#/gifts">
-              <span class="launcher-icon" aria-hidden="true">🎁</span>
+              <span class="launcher-sprite" data-sprite="gift" aria-hidden="true"></span>
               <h3>9 GIFTS</h3>
-              <p>Unwrap retro fortunes, jokes &amp; codes</p>
+              <p>Unwrap holiday jokes and codes</p>
               <span class="launcher-progress" id="card-prog-gifts">0 / 9 opened</span>
             </a>
             <a class="launcher-card" href="#/game">
-              <span class="launcher-icon" aria-hidden="true">⛄</span>
+              <span class="launcher-sprite" data-sprite="snowman" aria-hidden="true"></span>
               <h3>SNOWBALL GAME</h3>
-              <p>30s arcade challenge with high score</p>
+              <p>30s arcade high-score challenge</p>
               <span class="launcher-progress" id="card-prog-game">HI-SCORE: 0</span>
             </a>
             <a class="launcher-card" href="#/card">
-              <span class="launcher-icon" aria-hidden="true">💾</span>
+              <span class="launcher-sprite" data-sprite="star" aria-hidden="true"></span>
               <h3>E-CARD MAKER</h3>
-              <p>Create, share &amp; download PNG wishes</p>
-              <span class="launcher-progress">4 retro themes</span>
+              <p>Create, share and save a card</p>
+              <span class="launcher-progress">4 themes</span>
             </a>
             <a class="launcher-card launcher-wide" href="#/guestbook">
-              <span class="launcher-icon" aria-hidden="true">✉</span>
-              <h3>PUBLIC GUESTBOOK</h3>
-              <p>Read messages from visitors worldwide &amp; post your own</p>
+              <span class="launcher-sprite" data-sprite="santa" aria-hidden="true"></span>
+              <h3>GUESTBOOK</h3>
+              <p>Read wishes and leave your message</p>
               <span class="launcher-progress" id="card-prog-gb">0 messages</span>
             </a>
           </div>
         </section>
 
-        <!-- Home Page Messages Preview + Post Button -->
+        <!-- Home Wall Preview -->
         <article id="home-guestbook" class="win95">
           <div class="win-titlebar holiday">
-            <span class="win-title-text"><span class="win-icon" aria-hidden="true">✉</span> LATEST MESSAGES — Home Wall</span>
+            <span class="win-title-text">LATEST MESSAGES</span>
           </div>
           <div class="win-body dark-surface">
             <div class="guestbook-top">
               <div>
-                <h2 class="gb-heading">VISITOR MESSAGES (<span id="home-gb-count">0</span>)</h2>
-                <p class="guestbook-note">Read wishes from visitors right here on the home page and drop your own!</p>
+                <h2 class="gb-heading">GUESTBOOK (<span id="home-gb-count">0</span>)</h2>
+                <p class="guestbook-note">Read wishes from visitors and post your own.</p>
               </div>
               <div class="toolbar-wrap">
-                <button class="btn-retro btn-gold js-open-guestbook" type="button">✉ LEAVE A MESSAGE</button>
+                <button class="btn-retro btn-gold js-open-guestbook" type="button">LEAVE A MESSAGE</button>
                 <a class="btn-retro btn-sm btn-pine" href="#/guestbook">VIEW ALL →</a>
               </div>
             </div>
@@ -382,11 +375,9 @@
 
         <!-- Finale Credits & GitHub CTA -->
         <section id="credits" class="finale" aria-label="Credits and more projects">
-          <div class="finale-emoji" aria-hidden="true">🎄 ⭐ 🎅</div>
           <h2 class="finale-credit">Developed by pheonix14</h2>
           <p class="finale-sub">
-            Built with zero trackers, live Web Audio Jingle Bells, portrait mobile polish, live global visit counter,
-            and a shared GitHub Pages guestbook. Explore more projects on GitHub!
+            Thanks for visiting XMAS '96 Arcade OS. Explore more projects on GitHub!
           </p>
           <a
             class="btn-retro btn-gold cta-github"
@@ -399,14 +390,8 @@
             </svg>
             CHECKOUT OTHER PROJECTS
           </a>
-          <div class="webring-badges" aria-label="90s web badges">
-            <span class="pixel-badge">XMAS '96 CERTIFIED</span>
-            <span class="pixel-badge">PORTRAIT MOBILE OK</span>
-            <span class="pixel-badge">NO TRACKERS</span>
-            <span class="pixel-badge">OPEN SOURCE</span>
-          </div>
           <footer class="finale-legal">
-            Developed by <strong>pheonix14</strong> · Jingle Bells (1857, public domain) · Fonts: Press Start 2P &amp; VT323 (SIL OFL 1.1)
+            Developed by <strong>pheonix14</strong> · Jingle Bells (1857)
           </footer>
         </section>
       </div>
@@ -421,7 +406,7 @@
         </div>
         <article class="win95">
           <div class="win-titlebar holiday">
-            <span class="win-title-text"><span class="win-icon" aria-hidden="true">🎄</span> TREE_DEC.EXE — Pixel Tree Decorator</span>
+            <span class="win-title-text">TREE_DEC.EXE</span>
           </div>
           <div class="win-body">
             <div class="tree-layout">
@@ -431,7 +416,7 @@
                 data-light-mode="classic"
                 role="button"
                 tabindex="0"
-                aria-label="Tap or press Enter to hang the selected ornament on the Christmas tree"
+                aria-label="Tap or press Enter to hang the selected ornament on the tree"
               >
                 <svg class="tree-svg" viewBox="0 0 360 390" aria-hidden="true">
                   <circle cx="46" cy="52" r="2" fill="#fff" />
@@ -467,7 +452,7 @@
               </div>
 
               <div>
-                <p class="tree-hint">Pick an ornament &amp; tap anywhere on the tree!</p>
+                <p class="tree-hint">Pick an ornament and tap the tree.</p>
                 <div id="ornament-palette" class="palette-grid" role="group" aria-label="Ornament picker"></div>
               </div>
             </div>
@@ -475,14 +460,13 @@
             <div class="toolbar-wrap">
               <button id="tree-lights-btn" class="btn-retro btn-sm btn-gold" type="button">LIGHTS: CLASSIC</button>
               <button id="tree-storm-btn" class="btn-retro btn-sm" type="button" aria-pressed="false">BLIZZARD: OFF</button>
-              <button id="tree-auto-btn" class="btn-retro btn-sm btn-pine" type="button">AUTO-DECORATE</button>
+              <button id="tree-auto-btn" class="btn-retro btn-sm btn-pine" type="button">AUTO</button>
               <button id="tree-undo-btn" class="btn-retro btn-sm" type="button">UNDO</button>
               <button id="tree-clear-btn" class="btn-retro btn-sm" type="button">CLEAR</button>
             </div>
           </div>
           <div class="win-status">
             <span id="tree-count">0 ornaments hung</span>
-            <span>Auto-saved on device</span>
           </div>
         </article>
       </div>
@@ -497,22 +481,18 @@
         </div>
         <article class="win95">
           <div class="win-titlebar">
-            <span class="win-title-text"><span class="win-icon" aria-hidden="true">🎁</span> GIFTS_96.ZIP — 9 Surprises</span>
+            <span class="win-title-text">GIFTS_96.ZIP</span>
           </div>
           <div class="win-body">
             <div id="gift-grid" class="gift-grid" role="group" aria-label="Holiday gift boxes"></div>
             <div id="gift-reveal" class="gift-reveal" aria-live="polite">
-              <h3>SELECT A PRESENT!</h3>
-              <p class="no-margin">Tap any wrapped box above to pop confetti and unlock a retro 90s holiday fortune or joke.</p>
+              <h3>PICK A GIFT</h3>
+              <p class="no-margin">Tap any box above to open it.</p>
             </div>
             <div class="toolbar-wrap split-row">
               <span id="gift-progress" class="pixel-label">OPENED: 0 / 9</span>
-              <button id="gift-reset-btn" class="btn-retro btn-sm" type="button">RE-WRAP ALL</button>
+              <button id="gift-reset-btn" class="btn-retro btn-sm" type="button">RE-WRAP</button>
             </div>
-          </div>
-          <div class="win-status">
-            <span>Progress saved across reloads</span>
-            <span>+25 Cheer per gift</span>
           </div>
         </article>
       </div>
@@ -527,7 +507,7 @@
         </div>
         <article class="win95">
           <div class="win-titlebar holiday">
-            <span class="win-title-text"><span class="win-icon" aria-hidden="true">⛄</span> SNOWBALL.EXE — 30s Arcade</span>
+            <span class="win-title-text">SNOWBALL.EXE</span>
           </div>
           <div class="win-body dark-surface">
             <div class="arcade-hud">
@@ -540,13 +520,9 @@
             <div class="toolbar-wrap split-row">
               <button id="arcade-start-btn" class="btn-retro btn-gold" type="button">▶ START 30S GAME</button>
               <span id="arcade-status" aria-live="polite" class="arcade-status-text">
-                Hit ⛄+10 · 🧝+15 · ⭐+30 · Avoid 🪨-5
+                Snowman +10 · Elf +15 · Star +30 · Coal -5
               </span>
             </div>
-          </div>
-          <div class="win-status">
-            <span>Tap fast on mobile or press keys 1–9</span>
-            <span>High score saved</span>
           </div>
         </article>
       </div>
@@ -561,7 +537,7 @@
         </div>
         <article class="win95">
           <div class="win-titlebar">
-            <span class="win-title-text"><span class="win-icon" aria-hidden="true">💾</span> CARD_MAKER.EXE — Retro E-Card</span>
+            <span class="win-title-text">CARD_MAKER.EXE</span>
           </div>
           <div class="win-body">
             <div class="card-layout">
@@ -575,20 +551,20 @@
                   <input id="card-from" type="text" maxlength="28" value="pheonix14" />
                 </div>
                 <div class="field">
-                  <label for="card-wish">WISH MESSAGE</label>
-                  <textarea id="card-wish" rows="3" maxlength="200">May your snow stay crisp, your cocoa hot, and your code bug-free in 2027!</textarea>
+                  <label for="card-wish">MESSAGE</label>
+                  <textarea id="card-wish" rows="3" maxlength="200">May your snow stay crisp, your cocoa hot, and your year bright!</textarea>
                 </div>
                 <div class="field">
                   <label for="card-theme">THEME</label>
                   <select id="card-theme">
-                    <option value="midnight">Midnight Pixel</option>
-                    <option value="win95">Win95 Classic</option>
-                    <option value="arcade">Neon Arcade</option>
-                    <option value="candy">Candy Cane</option>
+                    <option value="midnight">Midnight</option>
+                    <option value="win95">Win95</option>
+                    <option value="arcade">Arcade</option>
+                    <option value="candy">Candy</option>
                   </select>
                 </div>
                 <div class="toolbar-wrap">
-                  <button id="card-copy-btn" class="btn-retro btn-sm btn-gold" type="button">COPY SHARE LINK</button>
+                  <button id="card-copy-btn" class="btn-retro btn-sm btn-gold" type="button">COPY LINK</button>
                   <button id="card-download-btn" class="btn-retro btn-sm btn-pine" type="button">DOWNLOAD PNG</button>
                 </div>
               </form>
@@ -596,20 +572,17 @@
               <div id="ecard-preview" class="ecard-preview" data-theme="midnight" aria-live="polite">
                 <div class="ecard-header">★ MERRY CHRISTMAS '96 ★</div>
                 <div id="preview-to" class="ecard-meta">TO: Friend</div>
-                <div id="preview-wish" class="ecard-wish">May your snow stay crisp, your cocoa hot, and your code bug-free in 2027!</div>
+                <div id="preview-wish" class="ecard-wish">May your snow stay crisp, your cocoa hot, and your year bright!</div>
                 <div id="preview-from" class="ecard-meta">FROM: pheonix14</div>
               </div>
             </div>
-            <p class="card-tip">
-              Tip: <strong>Copy Share Link</strong> encodes your card inside the URL hash — zero server needed!
-            </p>
           </div>
         </article>
       </div>
     </section>
 
     <!-- PAGE: GUESTBOOK (#/guestbook) -->
-    <section class="page" data-page="guestbook" aria-label="Public Holiday Guestbook page" hidden>
+    <section class="page" data-page="guestbook" aria-label="Guestbook page" hidden>
       <div class="desktop page-shell">
         <div class="page-nav-row">
           <a class="btn-retro btn-sm" href="#/">← HOME</a>
@@ -622,19 +595,16 @@
         </div>
         <article class="win95">
           <div class="win-titlebar holiday">
-            <span class="win-title-text"><span class="win-icon" aria-hidden="true">✉</span> GUESTBOOK.TXT — Public Holiday Wall</span>
+            <span class="win-title-text">GUESTBOOK.TXT</span>
           </div>
           <div class="win-body dark-surface">
             <div class="guestbook-top">
               <div>
-                <h2 class="gb-heading">MESSAGES FROM VISITORS (<span id="guestbook-count">0</span>)</h2>
-                <p class="guestbook-note">
-                  Everyone reads instantly via GitHub Pages <code>guestbook.json</code> (no login needed).
-                  Post publicly via a free GitHub Issue — our Action adds it right to this wall!
-                </p>
+                <h2 class="gb-heading">MESSAGES (<span id="guestbook-count">0</span>)</h2>
+                <p class="guestbook-note">Leave a holiday wish for other visitors to read.</p>
               </div>
               <div class="toolbar-wrap">
-                <button class="btn-retro btn-gold js-open-guestbook" type="button">✉ LEAVE A MESSAGE</button>
+                <button class="btn-retro btn-gold js-open-guestbook" type="button">LEAVE A MESSAGE</button>
                 <button id="guestbook-refresh-btn" class="btn-retro btn-sm" type="button">↻ REFRESH</button>
               </div>
             </div>
@@ -642,8 +612,7 @@
             <div id="guestbook-list" class="guestbook-list guestbook-list-tall" aria-label="Guestbook entries"></div>
           </div>
           <div class="win-status">
-            <span>Moderation &amp; spam guard: GitHub Issues label "guestbook"</span>
-            <span id="guestbook-sync-label">Loaded local + starter feed</span>
+            <span id="guestbook-sync-label">Ready</span>
           </div>
         </article>
       </div>
@@ -651,35 +620,20 @@
 
   </main>
 
-  <!-- ==================== BOTTOM WIN95 PORTRAIT TASKBAR ==================== -->
+  <!-- Bottom Taskbar -->
   <nav class="taskbar" aria-label="Quick page navigation">
-    <a class="task-btn" href="#/" data-route-link="home">
-      <span class="win-icon" aria-hidden="true">🏠</span>
-      <span>HOME</span>
-    </a>
-    <a class="task-btn" href="#/tree" data-route-link="tree">
-      <span class="win-icon" aria-hidden="true">🎄</span>
-      <span>TREE</span>
-    </a>
-    <a class="task-btn" href="#/gifts" data-route-link="gifts">
-      <span class="win-icon" aria-hidden="true">🎁</span>
-      <span>GIFTS</span>
-    </a>
-    <a class="task-btn" href="#/game" data-route-link="game">
-      <span class="win-icon" aria-hidden="true">⛄</span>
-      <span>GAME</span>
-    </a>
-    <a class="task-btn" href="#/guestbook" data-route-link="guestbook">
-      <span class="win-icon" aria-hidden="true">✉</span>
-      <span>WALL</span>
-    </a>
+    <a class="task-btn" href="#/" data-route-link="home">HOME</a>
+    <a class="task-btn" href="#/tree" data-route-link="tree">TREE</a>
+    <a class="task-btn" href="#/gifts" data-route-link="gifts">GIFTS</a>
+    <a class="task-btn" href="#/game" data-route-link="game">GAME</a>
+    <a class="task-btn" href="#/guestbook" data-route-link="guestbook">WALL</a>
     <span class="taskbar-clock hide-sm" id="taskbar-clock">00:00</span>
   </nav>
 
-  <!-- ==================== LEAVE A MESSAGE DIALOG ==================== -->
+  <!-- Leave a Message Dialog -->
   <dialog id="guestbook-dialog" class="retro-dialog" aria-labelledby="gb-dialog-title">
     <div class="win-titlebar holiday">
-      <span id="gb-dialog-title" class="win-title-text"><span class="win-icon" aria-hidden="true">✉</span> Leave a Holiday Message</span>
+      <span id="gb-dialog-title" class="win-title-text">LEAVE A MESSAGE</span>
       <button id="gb-close-btn" class="win-chip" type="button" aria-label="Close message dialog">X</button>
     </div>
     <div class="dialog-body">
@@ -687,18 +641,18 @@
 
       <form id="guestbook-form" class="retro-form" novalidate>
         <div class="field">
-          <label for="gb-name">DISPLAY NAME (2–32 chars)</label>
+          <label for="gb-name">NAME</label>
           <input id="gb-name" name="name" type="text" maxlength="32" autocomplete="nickname" aria-describedby="gb-name-error" />
           <span id="gb-name-error" class="field-error" hidden></span>
         </div>
 
         <fieldset class="stamp-grid">
-          <legend class="stamp-legend">CHOOSE A STAMP</legend>
+          <legend class="stamp-legend">ICON</legend>
           <div id="gb-stamp-options" class="stamp-grid stamp-grid-inner"></div>
         </fieldset>
 
         <div class="field">
-          <label for="gb-message">HOLIDAY MESSAGE (3–280 chars)</label>
+          <label for="gb-message">MESSAGE</label>
           <textarea id="gb-message" name="message" rows="4" maxlength="280" aria-describedby="gb-message-error gb-char-count"></textarea>
           <div class="char-row">
             <span id="gb-message-error" class="field-error" hidden></span>
@@ -713,11 +667,8 @@
       </form>
 
       <div id="gb-publish-box" class="publish-callout" hidden>
-        <p><strong class="text-mint">Saved &amp; shown on your Home + Guestbook wall!</strong></p>
-        <p>
-          To publish it for <strong>all other visitors</strong> on GitHub Pages, tap below and press
-          <strong>Submit new issue</strong> on GitHub (free account). Our workflow updates <code>guestbook.json</code> automatically!
-        </p>
+        <p><strong class="text-mint">Saved!</strong></p>
+        <p>Click below to publish your message on GitHub so everyone else can read it.</p>
         <a
           id="gb-github-link"
           class="btn-retro btn-pine"
@@ -725,7 +676,7 @@
           target="_blank"
           rel="noopener noreferrer"
         >
-          POST PUBLICLY ON GITHUB ↗
+          POST ON GITHUB ↗
         </a>
       </div>
     </div>

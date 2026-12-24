@@ -235,7 +235,12 @@ function main() {
     if (scrollTop) window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
-  window.addEventListener('hashchange', () => applyRoute(window.location.hash));
+  window.addEventListener('hashchange', () => {
+    applyRoute(window.location.hash);
+    if (activeRoute === 'home' || activeRoute === 'guestbook') {
+      loadGuestbook({ checkLiveApi: false });
+    }
+  });
   document.getElementById('hero-explore-btn')?.addEventListener('click', () => {
     openDrawer();
   });
@@ -1066,8 +1071,20 @@ function main() {
 
   document.getElementById('guestbook-refresh-btn')?.addEventListener('click', () => {
     loadGuestbook({ checkLiveApi: true });
-    showToast('Guestbook refreshed!');
+    showToast('Messages refreshed!');
   });
+  document.getElementById('home-guestbook-refresh-btn')?.addEventListener('click', () => {
+    loadGuestbook({ checkLiveApi: true });
+    showToast('Messages refreshed!');
+  });
+
+  // Auto-check for new messages on tab focus and every 15s while visible
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) loadGuestbook({ checkLiveApi: false });
+  });
+  window.setInterval(() => {
+    if (!document.hidden) loadGuestbook({ checkLiveApi: false });
+  }, 15000);
 
   // Initial render sequence
   renderPalette();

@@ -9,6 +9,9 @@ export const APP_CONFIG = Object.freeze({
   baseHitCount: 1996,
   visitNamespace: 'pheonix14-xmas-2026',
   visitKey: 'visits',
+  supabaseUrl: 'https://tqokmuqqxypatwhmgzgx.supabase.co',
+  supabasePublishableKey: 'sb_publishable_0fnAT-XgDdYG8yMax3_rSw__ejXc1WX',
+  supabaseTable: 'xmas_config',
   arcadeDurationMs: 30000,
 });
 

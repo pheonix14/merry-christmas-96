@@ -26,6 +26,7 @@ import {
 } from './game-logic.js';
 import { resolveRoute, ROUTE_META } from './router.js';
 import { buildVisitCounterUrl, parseVisitCount, resolveFallbackVisits } from './visits.js';
+import { fetchSupabaseMessages, postSupabaseMessage } from './supabase-guestbook.js';
 import { JingleAudioEngine } from './jingle-audio.js';
 import { initParallaxAndSnow } from './parallax.js';
 import { createSprite } from './sprites.js';
@@ -898,19 +899,31 @@ function main() {
   }
 
   async function loadGuestbook({ checkLiveApi = false } = {}) {
+    let loadedSupabase = false;
     try {
-      const res = await fetch(APP_CONFIG.guestbookJsonPath, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      remoteEntries = (Array.isArray(data) ? data : [])
-        .map((e) => normalizeGuestbookEntry(e))
-        .filter(Boolean);
-      if (guestSyncEl) guestSyncEl.textContent = `${remoteEntries.length} messages`;
+      const sbRows = await fetchSupabaseMessages(APP_CONFIG);
+      remoteEntries = sbRows;
+      loadedSupabase = true;
+      if (guestSyncEl) guestSyncEl.textContent = `Live (${sbRows.length})`;
     } catch {
-      if (guestSyncEl) guestSyncEl.textContent = 'Offline';
+      // Table not created yet or offline; fall back to guestbook.json.
     }
 
-    if (checkLiveApi) {
+    if (!loadedSupabase) {
+      try {
+        const res = await fetch(APP_CONFIG.guestbookJsonPath, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        remoteEntries = (Array.isArray(data) ? data : [])
+          .map((e) => normalizeGuestbookEntry(e))
+          .filter(Boolean);
+        if (guestSyncEl) guestSyncEl.textContent = `${remoteEntries.length} messages`;
+      } catch {
+        if (guestSyncEl) guestSyncEl.textContent = 'Offline';
+      }
+    }
+
+    if (!loadedSupabase && checkLiveApi) {
       try {
         const apiUrl = `https://api.github.com/repos/${APP_CONFIG.repoOwner}/${APP_CONFIG.repoName}/issues?state=open&labels=${encodeURIComponent(APP_CONFIG.guestbookLabel)}&per_page=30`;
         const res = await fetch(apiUrl, { headers: { Accept: 'application/vnd.github+json' } });
@@ -981,7 +994,7 @@ function main() {
     if (gbCharCount) gbCharCount.textContent = `${gbMessage.value.length} / 280`;
   });
 
-  gbForm?.addEventListener('submit', (e) => {
+  gbForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     clearFormErrors();
     const formData = new FormData(gbForm);
@@ -1002,22 +1015,45 @@ function main() {
       return;
     }
 
-    const entry = normalizeGuestbookEntry({
-      id: `local-${Date.now()}`,
-      name: checked.value.name,
-      stamp: checked.value.stamp,
-      message: checked.value.message,
-      createdAt: new Date().toISOString(),
-      source: 'local',
-      url: '',
-    });
-    if (entry) {
-      localEntries = [entry, ...localEntries].slice(0, 10);
-      writeJson(STORAGE_KEYS.localGuestbook, localEntries);
+    const submitBtn = gbForm.querySelector('button[type="submit"]');
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'POSTING...';
+    }
+
+    let postedLive = false;
+    try {
+      const saved = await postSupabaseMessage(checked.value, APP_CONFIG);
+      remoteEntries = [saved, ...remoteEntries.filter((item) => item.id !== saved.id)];
+      postedLive = true;
+      if (guestSyncEl) guestSyncEl.textContent = `Live (${remoteEntries.length})`;
+    } catch {
+      const fallbackEntry = normalizeGuestbookEntry({
+        id: `local-${Date.now()}`,
+        name: checked.value.name,
+        stamp: checked.value.stamp,
+        message: checked.value.message,
+        createdAt: new Date().toISOString(),
+        source: 'local',
+        url: '',
+      });
+      if (fallbackEntry) {
+        localEntries = [fallbackEntry, ...localEntries].slice(0, 10);
+        writeJson(STORAGE_KEYS.localGuestbook, localEntries);
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'POST MESSAGE';
+      }
     }
 
     renderGuestbook();
-    if (guestStatusEl) guestStatusEl.textContent = 'Message saved to your wall.';
+    if (guestStatusEl) {
+      guestStatusEl.textContent = postedLive
+        ? 'Message posted publicly for everyone.'
+        : 'Saved locally. Live table is not ready yet.';
+    }
     gbForm.reset();
     if (gbCharCount) gbCharCount.textContent = '0 / 280';
     closeGuestbookModal();
@@ -1025,7 +1061,7 @@ function main() {
     addCheer(50);
     audio.playSfx('gift');
     fx.spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 26);
-    showToast('Message saved!');
+    showToast(postedLive ? 'Message posted for everyone!' : 'Saved locally (waiting on xmas_config)');
   });
 
   document.getElementById('guestbook-refresh-btn')?.addEventListener('click', () => {

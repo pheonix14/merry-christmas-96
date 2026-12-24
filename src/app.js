@@ -1,0 +1,986 @@
+import { APP_CONFIG, STAMPS, ORNAMENTS, GIFTS } from './config.js';
+import {
+  validateGuestbookInput,
+  validateCardInput,
+  normalizeGuestbookEntry,
+  parseGuestbookIssueBody,
+  buildGuestbookIssueUrl,
+  encodeCardHash,
+  decodeCardHash,
+} from './validation.js';
+import {
+  createTreeState,
+  placeOrnament,
+  undoOrnament,
+  clearOrnaments,
+  cycleLightMode,
+  randomizeOrnaments,
+  createGiftState,
+  openGift,
+  resetGifts,
+  getGiftProgress,
+  createArcadeState,
+  startArcade,
+  spawnTarget,
+  hitSlot,
+  tickArcade,
+} from './game-logic.js';
+import { JingleAudioEngine } from './jingle-audio.js';
+import { initParallaxAndSnow } from './parallax.js';
+
+const STORAGE_KEYS = {
+  tree: 'xmas96:tree',
+  gifts: 'xmas96:gifts',
+  highScore: 'xmas96:highScore',
+  localGuestbook: 'xmas96:localGuestbook',
+  hits: 'xmas96:hits',
+  cheer: 'xmas96:cheer',
+  crt: 'xmas96:crt',
+};
+
+function readJson(key, fallback) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(key, value) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota/private mode errors.
+  }
+}
+
+function stampGlyph(stampId) {
+  const found = STAMPS.find((s) => s.id === stampId);
+  return found ? found.glyph : '🎅';
+}
+
+function ornamentInfo(ornamentId) {
+  return ORNAMENTS.find((o) => o.id === ornamentId) || ORNAMENTS[0];
+}
+
+function formatDateShort(iso) {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return 'Dec 25';
+  return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function main() {
+  const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const getReducedMotion = () => reducedMotionMq.matches;
+
+  // ==================== TOAST & CHEER ====================
+  const toastEl = document.getElementById('toast');
+  const cheerEl = document.getElementById('cheer-score');
+  let toastTimer = null;
+  let cheerScore = Number(readJson(STORAGE_KEYS.cheer, 0)) || 0;
+
+  function renderCheer() {
+    if (cheerEl) cheerEl.textContent = String(cheerScore);
+  }
+
+  function addCheer(points) {
+    cheerScore += points;
+    writeJson(STORAGE_KEYS.cheer, cheerScore);
+    renderCheer();
+  }
+
+  function showToast(message) {
+    if (!toastEl) return;
+    toastEl.textContent = message;
+    toastEl.hidden = false;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toastEl.hidden = true;
+    }, 3200);
+  }
+
+  renderCheer();
+
+  // ==================== HIT COUNTER & CLOCK ====================
+  const hitEl = document.getElementById('hit-counter');
+  const previousVisits = Number(readJson(STORAGE_KEYS.hits, 0)) || 0;
+  const currentVisits = previousVisits + 1;
+  writeJson(STORAGE_KEYS.hits, currentVisits);
+  if (hitEl) {
+    hitEl.textContent = String(APP_CONFIG.baseHitCount + currentVisits).padStart(6, '0');
+  }
+
+  const clockEl = document.getElementById('taskbar-clock');
+  function updateClock() {
+    if (!clockEl) return;
+    clockEl.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  updateClock();
+  window.setInterval(updateClock, 15000);
+
+  // ==================== CRT TOGGLE ====================
+  const crtBtn = document.getElementById('crt-toggle-btn');
+  let crtOn = readJson(STORAGE_KEYS.crt, true) !== false;
+  function renderCrt() {
+    document.body.classList.toggle('crt-off', !crtOn);
+    if (crtBtn) {
+      crtBtn.setAttribute('aria-pressed', String(crtOn));
+      crtBtn.textContent = crtOn ? 'CRT: ON' : 'CRT: OFF';
+    }
+  }
+  renderCrt();
+  crtBtn?.addEventListener('click', () => {
+    crtOn = !crtOn;
+    writeJson(STORAGE_KEYS.crt, crtOn);
+    renderCrt();
+    showToast(crtOn ? 'CRT scanlines enabled' : 'CRT scanlines disabled');
+  });
+
+  // ==================== PARALLAX & SNOW ====================
+  const fx = initParallaxAndSnow({
+    heroEl: document.getElementById('hero'),
+    canvasEl: document.getElementById('snow-canvas'),
+    getReducedMotion,
+  });
+
+  // ==================== JINGLEBOX '96 AUDIO ====================
+  const eqBars = Array.from(document.querySelectorAll('#eq-bars .eq-bar'));
+  const jingleStatusEl = document.getElementById('jingle-status');
+  const jinglePlayBtn = document.getElementById('jingle-play-btn');
+  const jingleMiniPlayBtn = document.getElementById('jingle-mini-play-btn');
+  const heroPlayBtn = document.getElementById('hero-play-btn');
+  const jingleStopBtn = document.getElementById('jingle-stop-btn');
+  const jingleVoiceBtn = document.getElementById('jingle-voice-btn');
+  const jingleSfxBtn = document.getElementById('jingle-sfx-btn');
+  const jingleBpm = document.getElementById('jingle-bpm');
+  const jingleBpmVal = document.getElementById('jingle-bpm-val');
+  const jingleVol = document.getElementById('jingle-vol');
+  const jingleVolVal = document.getElementById('jingle-vol-val');
+  const jinglebox = document.getElementById('jinglebox');
+  const jingleCollapseBtn = document.getElementById('jingle-collapse-btn');
+
+  const audio = new JingleAudioEngine({
+    onStateChange(state) {
+      if (jingleStatusEl) {
+        jingleStatusEl.textContent = `${state.playing ? '♪ PLAYING' : 'PAUSED'} · ${state.voiceLabel}`;
+      }
+      if (jinglePlayBtn) {
+        jinglePlayBtn.textContent = state.playing ? '❚❚ PAUSE' : '▶ PLAY';
+      }
+      if (jingleMiniPlayBtn) {
+        jingleMiniPlayBtn.textContent = state.playing ? '❚❚' : '▶';
+        jingleMiniPlayBtn.setAttribute('aria-label', state.playing ? 'Pause Jingle Bells' : 'Play Jingle Bells');
+      }
+      if (heroPlayBtn) {
+        heroPlayBtn.textContent = state.playing ? '❚❚ PAUSE JINGLE BELLS' : '▶ PLAY JINGLE BELLS';
+      }
+      if (jingleSfxBtn) {
+        jingleSfxBtn.setAttribute('aria-pressed', String(state.sfxEnabled));
+        jingleSfxBtn.textContent = state.sfxEnabled ? 'SFX ON' : 'SFX OFF';
+      }
+      if (!state.playing) {
+        eqBars.forEach((b) => { b.style.height = '4px'; });
+      }
+    },
+    onBeat(beat) {
+      if (getReducedMotion()) return;
+      eqBars.forEach((bar, i) => {
+        const wave = 5 + ((beat * 7 + i * 5) % 19);
+        bar.style.height = `${wave}px`;
+      });
+    },
+  });
+
+  jingleCollapseBtn?.addEventListener('click', () => {
+    const collapsed = jinglebox.classList.toggle('is-collapsed');
+    jingleCollapseBtn.setAttribute('aria-expanded', String(!collapsed));
+    jingleCollapseBtn.textContent = collapsed ? '+' : '_';
+  });
+
+  async function toggleMusic(e) {
+    const playing = await audio.toggle();
+    if (playing && e) {
+      fx.spawnBurst(e.clientX || window.innerWidth / 2, e.clientY || 180, 20);
+      showToast('♪ Now playing: Jingle Bells (90s Synth)');
+    }
+  }
+
+  jinglePlayBtn?.addEventListener('click', toggleMusic);
+  jingleMiniPlayBtn?.addEventListener('click', toggleMusic);
+  heroPlayBtn?.addEventListener('click', async (e) => {
+    await toggleMusic(e);
+    if (jinglebox?.classList.contains('is-collapsed')) {
+      jinglebox.classList.remove('is-collapsed');
+      jingleCollapseBtn?.setAttribute('aria-expanded', 'true');
+      if (jingleCollapseBtn) jingleCollapseBtn.textContent = '_';
+    }
+  });
+  jingleStopBtn?.addEventListener('click', () => audio.stop());
+  jingleVoiceBtn?.addEventListener('click', () => {
+    audio.cycleVoice();
+    audio.playSfx('chime');
+  });
+  jingleSfxBtn?.addEventListener('click', () => audio.setSfxEnabled(!audio.sfxEnabled));
+  jingleBpm?.addEventListener('input', (e) => {
+    const val = Number(e.target.value);
+    if (jingleBpmVal) jingleBpmVal.textContent = String(val);
+    audio.setBpm(val);
+  });
+  jingleVol?.addEventListener('input', (e) => {
+    const val = Number(e.target.value);
+    if (jingleVolVal) jingleVolVal.textContent = `${val}%`;
+    audio.setVolume(val / 100);
+  });
+
+  // ==================== FLYING SANTA BONUS ====================
+  const santaBtn = document.getElementById('santa-btn');
+  santaBtn?.addEventListener('click', (e) => {
+    const rect = santaBtn.getBoundingClientRect();
+    fx.spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 32);
+    audio.playSfx('santa');
+    addCheer(100);
+    showToast('HO HO HO! Santa Moon Bonus +100 CHEER!');
+    void e;
+  });
+
+  // ==================== TREE DECORATOR ====================
+  const treeStage = document.getElementById('tree-stage');
+  const ornamentLayer = document.getElementById('ornament-layer');
+  const paletteEl = document.getElementById('ornament-palette');
+  const treeCountEl = document.getElementById('tree-count');
+  const treeLightsBtn = document.getElementById('tree-lights-btn');
+  const treeStormBtn = document.getElementById('tree-storm-btn');
+
+  let seed = 19961225;
+  const seededRng = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  };
+  let selectedOrnamentId = ORNAMENTS[0].id;
+  const savedTree = readJson(STORAGE_KEYS.tree, null);
+  let treeState = savedTree
+    ? createTreeState(savedTree.ornaments, savedTree.lightMode)
+    : randomizeOrnaments(seededRng);
+
+  function renderPalette() {
+    if (!paletteEl) return;
+    paletteEl.replaceChildren();
+    for (const orn of ORNAMENTS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'orn-btn';
+      btn.setAttribute('aria-pressed', String(orn.id === selectedOrnamentId));
+
+      const icon = document.createElement('span');
+      icon.textContent = orn.glyph;
+      icon.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span');
+      label.textContent = orn.label;
+
+      btn.append(icon, label);
+      btn.addEventListener('click', () => {
+        selectedOrnamentId = orn.id;
+        renderPalette();
+      });
+      paletteEl.append(btn);
+    }
+  }
+
+  function renderTree() {
+    if (treeStage) treeStage.dataset.lightMode = treeState.lightMode;
+    if (treeLightsBtn) treeLightsBtn.textContent = `LIGHTS: ${treeState.lightMode.toUpperCase()}`;
+    if (treeCountEl) {
+      const n = treeState.ornaments.length;
+      treeCountEl.textContent = `${n} ornament${n === 1 ? '' : 's'} hung`;
+    }
+    if (ornamentLayer) {
+      ornamentLayer.replaceChildren();
+      for (const item of treeState.ornaments) {
+        const span = document.createElement('span');
+        span.className = 'placed-ornament';
+        span.style.left = `${item.x}%`;
+        span.style.top = `${item.y}%`;
+        span.textContent = ornamentInfo(item.ornamentId).glyph;
+        ornamentLayer.append(span);
+      }
+    }
+    writeJson(STORAGE_KEYS.tree, treeState);
+  }
+
+  function placeAt(xPct, yPct, clientX, clientY) {
+    treeState = placeOrnament(treeState, { ornamentId: selectedOrnamentId, x: xPct, y: yPct });
+    renderTree();
+    audio.playSfx('ornament');
+    addCheer(5);
+    fx.spawnBurst(clientX, clientY, 10);
+  }
+
+  treeStage?.addEventListener('click', (e) => {
+    const rect = treeStage.getBoundingClientRect();
+    const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+    const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+    placeAt(xPct, yPct, e.clientX, e.clientY);
+  });
+
+  treeStage?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      const rect = treeStage.getBoundingClientRect();
+      const xPct = 28 + Math.random() * 44;
+      const yPct = 24 + Math.random() * 52;
+      placeAt(xPct, yPct, rect.left + rect.width / 2, rect.top + rect.height / 2);
+    }
+  });
+
+  treeLightsBtn?.addEventListener('click', () => {
+    treeState = cycleLightMode(treeState);
+    renderTree();
+    audio.playSfx('chime');
+  });
+
+  let stormOn = false;
+  treeStormBtn?.addEventListener('click', () => {
+    stormOn = !stormOn;
+    fx.setStorm(stormOn);
+    treeStormBtn.setAttribute('aria-pressed', String(stormOn));
+    treeStormBtn.textContent = stormOn ? 'BLIZZARD: ON' : 'BLIZZARD: OFF';
+    showToast(stormOn ? 'Blizzard mode activated!' : 'Calm snowfall restored');
+  });
+
+  document.getElementById('tree-auto-btn')?.addEventListener('click', () => {
+    treeState = randomizeOrnaments();
+    renderTree();
+    audio.playSfx('gift');
+    showToast('Auto-decorated your pixel pine!');
+  });
+  document.getElementById('tree-undo-btn')?.addEventListener('click', () => {
+    treeState = undoOrnament(treeState);
+    renderTree();
+  });
+  document.getElementById('tree-clear-btn')?.addEventListener('click', () => {
+    treeState = clearOrnaments(treeState);
+    renderTree();
+  });
+
+  renderPalette();
+  renderTree();
+
+  // ==================== GIFT UNWRAPPER ====================
+  const giftGrid = document.getElementById('gift-grid');
+  const giftReveal = document.getElementById('gift-reveal');
+  const giftProgressEl = document.getElementById('gift-progress');
+  let giftState = createGiftState(readJson(STORAGE_KEYS.gifts, []));
+
+  function showGiftDetails(gift) {
+    if (!giftReveal) return;
+    giftReveal.replaceChildren();
+    const h3 = document.createElement('h3');
+    h3.textContent = `GIFT #${gift.id}: ${gift.title}`;
+    const p = document.createElement('p');
+    p.style.margin = '0';
+    p.textContent = gift.body;
+    const code = document.createElement('span');
+    code.className = 'gift-code';
+    code.textContent = `CODE: ${gift.code}`;
+    giftReveal.append(h3, p, code);
+  }
+
+  function renderGifts() {
+    const progress = getGiftProgress(giftState);
+    if (giftProgressEl) {
+      giftProgressEl.textContent = progress.complete
+        ? 'ALL 9 UNWRAPPED! ★'
+        : `OPENED: ${progress.opened} / ${progress.total}`;
+    }
+    writeJson(STORAGE_KEYS.gifts, giftState.openedIds);
+
+    if (!giftGrid) return;
+    giftGrid.replaceChildren();
+    for (const gift of GIFTS) {
+      const opened = giftState.openedIds.includes(gift.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `gift-tile${opened ? ' is-opened' : ''}`;
+      btn.style.background = gift.box;
+      btn.setAttribute('aria-label', opened ? `Opened gift ${gift.id}: ${gift.title}` : `Unwrap gift ${gift.id}`);
+
+      if (!opened) {
+        const rv = document.createElement('span');
+        rv.className = 'ribbon-v';
+        rv.style.background = gift.ribbon;
+        const rh = document.createElement('span');
+        rh.className = 'ribbon-h';
+        rh.style.background = gift.ribbon;
+        const num = document.createElement('span');
+        num.className = 'gift-num-tag';
+        num.textContent = `#${gift.id}`;
+        btn.append(rv, rh, num);
+      } else {
+        const check = document.createElement('span');
+        check.textContent = '★';
+        check.style.fontSize = '1.4rem';
+        const lbl = document.createElement('span');
+        lbl.textContent = 'OPEN';
+        btn.append(check, lbl);
+      }
+
+      btn.addEventListener('click', (e) => {
+        const res = openGift(giftState, gift.id);
+        giftState = res.state;
+        showGiftDetails(gift);
+        renderGifts();
+        if (res.newlyOpened) {
+          audio.playSfx('gift');
+          addCheer(25);
+          fx.spawnBurst(e.clientX || window.innerWidth / 2, e.clientY || 300, 22);
+          if (getGiftProgress(giftState).complete) {
+            showToast('ALL 9 GIFTS UNWRAPPED! +100 BONUS CHEER!');
+            addCheer(100);
+          }
+        }
+      });
+      giftGrid.append(btn);
+    }
+  }
+
+  document.getElementById('gift-reset-btn')?.addEventListener('click', () => {
+    giftState = resetGifts();
+    renderGifts();
+    if (giftReveal) {
+      giftReveal.replaceChildren();
+      const h3 = document.createElement('h3');
+      h3.textContent = 'ALL GIFTS RE-WRAPPED!';
+      const p = document.createElement('p');
+      p.style.margin = '0';
+      p.textContent = 'Ready for another unwrap round!';
+      giftReveal.append(h3, p);
+    }
+  });
+  renderGifts();
+
+  // ==================== SNOWBALL ARCADE ====================
+  const arcadeGrid = document.getElementById('arcade-grid');
+  const arcadeScoreEl = document.getElementById('arcade-score');
+  const arcadeTimeEl = document.getElementById('arcade-time');
+  const arcadeComboEl = document.getElementById('arcade-combo');
+  const arcadeHighEl = document.getElementById('arcade-high');
+  const arcadeStatusEl = document.getElementById('arcade-status');
+  const arcadeStartBtn = document.getElementById('arcade-start-btn');
+
+  const TARGET_GLYPHS = { snowman: '⛄', elf: '🧝', star: '⭐', coal: '🪨' };
+  let arcadeState = createArcadeState(readJson(STORAGE_KEYS.highScore, 0));
+  let arcadeTickTimer = null;
+  let arcadeSpawnTimer = null;
+
+  function renderArcade() {
+    if (arcadeScoreEl) arcadeScoreEl.textContent = String(arcadeState.score);
+    if (arcadeTimeEl) arcadeTimeEl.textContent = `${Math.ceil(arcadeState.timeLeftMs / 1000)}s`;
+    if (arcadeComboEl) arcadeComboEl.textContent = `x${Math.max(1, arcadeState.combo)}`;
+    if (arcadeHighEl) arcadeHighEl.textContent = String(arcadeState.highScore);
+    if (arcadeStartBtn) {
+      arcadeStartBtn.disabled = arcadeState.active;
+      arcadeStartBtn.textContent = arcadeState.active ? 'GAME RUNNING...' : '▶ START 30S GAME';
+    }
+    if (!arcadeGrid) return;
+    if (arcadeGrid.children.length === 0) {
+      for (let i = 0; i < 9; i += 1) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'arcade-slot';
+        btn.dataset.slot = String(i);
+        const cap = document.createElement('span');
+        cap.className = 'key-cap';
+        cap.textContent = String(i + 1);
+        const sprite = document.createElement('span');
+        sprite.className = 'slot-sprite';
+        sprite.setAttribute('aria-hidden', 'true');
+        btn.append(cap, sprite);
+        btn.addEventListener('click', (e) => handleArcadeHit(i, e.clientX, e.clientY));
+        arcadeGrid.append(btn);
+      }
+    }
+    Array.from(arcadeGrid.children).forEach((btn, i) => {
+      const kind = arcadeState.slots[i];
+      btn.dataset.kind = kind || '';
+      const sprite = btn.querySelector('.slot-sprite');
+      if (sprite) sprite.textContent = kind ? TARGET_GLYPHS[kind] : '';
+      btn.setAttribute('aria-label', kind ? `Slot ${i + 1}: ${kind}` : `Slot ${i + 1}: empty`);
+    });
+  }
+
+  function handleArcadeHit(slot, cx, cy) {
+    if (!arcadeState.active) return;
+    const res = hitSlot(arcadeState, slot);
+    arcadeState = res.state;
+    writeJson(STORAGE_KEYS.highScore, arcadeState.highScore);
+    if (res.kind === 'coal') {
+      audio.playSfx('coal');
+      if (arcadeStatusEl) arcadeStatusEl.textContent = 'OUCH! Coal -5 (combo reset)';
+    } else if (res.kind) {
+      audio.playSfx('hit');
+      addCheer(Math.max(1, Math.floor(res.delta / 3)));
+      if (arcadeStatusEl) arcadeStatusEl.textContent = `+${res.delta} pts! (${res.kind})`;
+      if (cx && cy) fx.spawnBurst(cx, cy, 12);
+    }
+    renderArcade();
+  }
+
+  function stopArcadeTimers() {
+    window.clearInterval(arcadeTickTimer);
+    window.clearInterval(arcadeSpawnTimer);
+    arcadeTickTimer = null;
+    arcadeSpawnTimer = null;
+  }
+
+  arcadeStartBtn?.addEventListener('click', () => {
+    stopArcadeTimers();
+    arcadeState = startArcade(arcadeState, Date.now(), APP_CONFIG.arcadeDurationMs);
+    if (arcadeStatusEl) arcadeStatusEl.textContent = 'GO! Click targets or press keys 1–9!';
+    renderArcade();
+
+    arcadeSpawnTimer = window.setInterval(() => {
+      if (!arcadeState.active) return;
+      const slot = Math.floor(Math.random() * 9);
+      const roll = Math.random();
+      const kind = roll < 0.16 ? 'coal' : roll < 0.34 ? 'star' : roll < 0.64 ? 'elf' : 'snowman';
+      arcadeState = spawnTarget(arcadeState, slot, kind);
+      renderArcade();
+      window.setTimeout(() => {
+        if (arcadeState.active && arcadeState.slots[slot] === kind) {
+          const slots = arcadeState.slots.slice();
+          slots[slot] = null;
+          arcadeState = { ...arcadeState, slots };
+          renderArcade();
+        }
+      }, 1350);
+    }, 680);
+
+    arcadeTickTimer = window.setInterval(() => {
+      arcadeState = tickArcade(arcadeState, Date.now());
+      renderArcade();
+      if (!arcadeState.active) {
+        stopArcadeTimers();
+        writeJson(STORAGE_KEYS.highScore, arcadeState.highScore);
+        audio.playSfx('gift');
+        if (arcadeStatusEl) {
+          arcadeStatusEl.textContent = `TIME UP! Score ${arcadeState.score} · Hi-Score ${arcadeState.highScore}`;
+        }
+        showToast(`Snowball Arcade over! Final score: ${arcadeState.score}`);
+      }
+    }, 200);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (!arcadeState.active) return;
+    if (e.target instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (e.key >= '1' && e.key <= '9') {
+      const idx = Number(e.key) - 1;
+      const btn = arcadeGrid?.children[idx];
+      const rect = btn?.getBoundingClientRect();
+      handleArcadeHit(idx, rect ? rect.left + rect.width / 2 : 0, rect ? rect.top + rect.height / 2 : 0);
+    }
+  });
+
+  renderArcade();
+
+  // ==================== E-CARD MAKER ====================
+  const cardToInput = document.getElementById('card-to');
+  const cardFromInput = document.getElementById('card-from');
+  const cardWishInput = document.getElementById('card-wish');
+  const cardThemeSelect = document.getElementById('card-theme');
+  const cardPreview = document.getElementById('ecard-preview');
+  const previewTo = document.getElementById('preview-to');
+  const previewFrom = document.getElementById('preview-from');
+  const previewWish = document.getElementById('preview-wish');
+
+  function getCardValues() {
+    const res = validateCardInput({
+      to: cardToInput?.value || 'Friend',
+      from: cardFromInput?.value || 'pheonix14',
+      wish: cardWishInput?.value || 'Merry Christmas!',
+      theme: cardThemeSelect?.value || 'midnight',
+    });
+    return res.ok ? res.value : {
+      to: (cardToInput?.value || 'Friend').slice(0, 28),
+      from: (cardFromInput?.value || 'pheonix14').slice(0, 28),
+      wish: (cardWishInput?.value || 'Merry Christmas!').slice(0, 200),
+      theme: cardThemeSelect?.value || 'midnight',
+    };
+  }
+
+  function renderCardPreview() {
+    const card = getCardValues();
+    if (cardPreview) cardPreview.dataset.theme = card.theme;
+    if (previewTo) previewTo.textContent = `TO: ${card.to}`;
+    if (previewFrom) previewFrom.textContent = `FROM: ${card.from}`;
+    if (previewWish) previewWish.textContent = card.wish;
+  }
+
+  const sharedCard = decodeCardHash(window.location.hash);
+  if (sharedCard) {
+    if (cardToInput) cardToInput.value = sharedCard.to;
+    if (cardFromInput) cardFromInput.value = sharedCard.from;
+    if (cardWishInput) cardWishInput.value = sharedCard.wish;
+    if (cardThemeSelect) cardThemeSelect.value = sharedCard.theme;
+    showToast(`Loaded shared e-card from ${sharedCard.from}!`);
+  }
+  renderCardPreview();
+
+  [cardToInput, cardFromInput, cardWishInput, cardThemeSelect].forEach((el) => {
+    el?.addEventListener('input', renderCardPreview);
+    el?.addEventListener('change', renderCardPreview);
+  });
+
+  document.getElementById('card-copy-btn')?.addEventListener('click', async () => {
+    const checked = validateCardInput(getCardValues());
+    if (!checked.ok) {
+      showToast('Please fill To, From, and Wish before sharing!');
+      return;
+    }
+    const shareUrl = `${window.location.origin}${window.location.pathname}${encodeCardHash(checked.value)}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast('Shareable E-Card link copied!');
+      audio.playSfx('chime');
+    } catch {
+      window.location.hash = encodeCardHash(checked.value);
+      showToast('Link updated in address bar — copy it!');
+    }
+  });
+
+  document.getElementById('card-download-btn')?.addEventListener('click', () => {
+    const card = getCardValues();
+    const canvas = document.createElement('canvas');
+    canvas.width = 640;
+    canvas.height = 400;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const themes = {
+      midnight: { bg: '#0b1433', border: '#ffd94a', fg: '#fff6d6', accent: '#6be8ff' },
+      win95: { bg: '#c4c8d0', border: '#ffffff', fg: '#0b2b8a', accent: '#111521' },
+      arcade: { bg: '#16062e', border: '#ff44a6', fg: '#5ef2ff', accent: '#ffd94a' },
+      candy: { bg: '#8a1026', border: '#ffffff', fg: '#fff8e7', accent: '#ffd94a' },
+    };
+    const t = themes[card.theme] || themes.midnight;
+    ctx.fillStyle = t.bg;
+    ctx.fillRect(0, 0, 640, 400);
+    ctx.strokeStyle = t.border;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(20, 20, 600, 360);
+    ctx.lineWidth = 3;
+    ctx.strokeRect(34, 34, 572, 332);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = t.accent;
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText("★ MERRY CHRISTMAS '96 ★", 320, 86);
+    ctx.fillStyle = t.fg;
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText(`TO: ${card.to}`, 320, 134);
+
+    ctx.font = '22px monospace';
+    const words = card.wish.split(/\s+/);
+    const lines = [];
+    let line = '';
+    for (const word of words) {
+      const test = line ? `${line} ${word}` : word;
+      if (test.length > 36) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    lines.slice(0, 4).forEach((ln, idx) => {
+      ctx.fillText(ln, 320, 192 + idx * 32);
+    });
+
+    ctx.fillStyle = t.accent;
+    ctx.font = 'bold 20px monospace';
+    ctx.fillText(`FROM: ${card.from}`, 320, 322);
+    ctx.font = '14px monospace';
+    ctx.fillText("XMAS '96 Arcade OS · Developed by pheonix14", 320, 352);
+
+    const a = document.createElement('a');
+    a.download = 'xmas96-card.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+    audio.playSfx('gift');
+    showToast('Downloaded xmas96-card.png!');
+  });
+
+  // ==================== SHARED GUESTBOOK ====================
+  const guestListEl = document.getElementById('guestbook-list');
+  const guestCountEl = document.getElementById('guestbook-count');
+  const guestStatusEl = document.getElementById('guestbook-status');
+  const guestSyncEl = document.getElementById('guestbook-sync-label');
+  const dialog = document.getElementById('guestbook-dialog');
+  const gbForm = document.getElementById('guestbook-form');
+  const gbName = document.getElementById('gb-name');
+  const gbMessage = document.getElementById('gb-message');
+  const gbNameErr = document.getElementById('gb-name-error');
+  const gbMsgErr = document.getElementById('gb-message-error');
+  const gbErrorSummary = document.getElementById('gb-error-summary');
+  const gbCharCount = document.getElementById('gb-char-count');
+  const gbPublishBox = document.getElementById('gb-publish-box');
+  const gbGithubLink = document.getElementById('gb-github-link');
+  const gbStampOptions = document.getElementById('gb-stamp-options');
+
+  let remoteEntries = [];
+  let localEntries = (Array.isArray(readJson(STORAGE_KEYS.localGuestbook, []))
+    ? readJson(STORAGE_KEYS.localGuestbook, [])
+    : []
+  )
+    .map((e) => normalizeGuestbookEntry(e))
+    .filter(Boolean);
+  let lastOpener = null;
+
+  if (gbStampOptions) {
+    STAMPS.forEach((stamp, idx) => {
+      const label = document.createElement('label');
+      label.className = 'stamp-option';
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'stamp';
+      radio.value = stamp.id;
+      if (idx === 0) radio.checked = true;
+      const text = document.createElement('span');
+      text.textContent = `${stamp.glyph} ${stamp.label}`;
+      label.append(radio, text);
+      gbStampOptions.append(label);
+    });
+  }
+
+  function renderGuestbook() {
+    const merged = [...localEntries, ...remoteEntries];
+    if (guestCountEl) guestCountEl.textContent = String(merged.length);
+    if (!guestListEl) return;
+    guestListEl.replaceChildren();
+
+    if (merged.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'guestbook-note';
+      empty.textContent = 'No messages yet — be the first to sign the XMAS \'96 wall!';
+      guestListEl.append(empty);
+      return;
+    }
+
+    for (const entry of merged) {
+      const card = document.createElement('article');
+      card.className = 'guest-entry';
+
+      const head = document.createElement('div');
+      head.className = 'guest-entry-head';
+
+      const author = document.createElement('span');
+      author.className = 'guest-author';
+      author.textContent = `${stampGlyph(entry.stamp)} ${entry.name}`;
+
+      const badge = document.createElement('span');
+      badge.className = `guest-badge source-${entry.source}`;
+      badge.textContent =
+        entry.source === 'local'
+          ? 'PENDING LOCAL'
+          : entry.source === 'starter'
+            ? 'HOST'
+            : 'PUBLIC';
+
+      head.append(author, badge);
+
+      const msg = document.createElement('p');
+      msg.className = 'guest-msg';
+      msg.textContent = entry.message;
+
+      const foot = document.createElement('div');
+      foot.className = 'guest-foot';
+      const date = document.createElement('span');
+      date.textContent = formatDateShort(entry.createdAt);
+      foot.append(date);
+
+      if (entry.url) {
+        const link = document.createElement('a');
+        link.href = entry.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent =
+          entry.source === 'local'
+            ? 'Publish on GitHub ↗'
+            : entry.source === 'starter'
+              ? 'Visit GitHub ↗'
+              : 'View Issue ↗';
+        foot.append(link);
+      }
+
+      card.append(head, msg, foot);
+      guestListEl.append(card);
+    }
+  }
+
+  async function loadGuestbook({ checkLiveApi = false } = {}) {
+    try {
+      const res = await fetch(APP_CONFIG.guestbookJsonPath, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      remoteEntries = (Array.isArray(data) ? data : [])
+        .map((e) => normalizeGuestbookEntry(e))
+        .filter(Boolean);
+      if (guestSyncEl) guestSyncEl.textContent = `Loaded ${remoteEntries.length} shared messages`;
+    } catch {
+      if (guestSyncEl) guestSyncEl.textContent = 'Offline — showing saved local wall';
+    }
+
+    if (checkLiveApi) {
+      try {
+        const apiUrl = `https://api.github.com/repos/${APP_CONFIG.repoOwner}/${APP_CONFIG.repoName}/issues?state=open&labels=${encodeURIComponent(APP_CONFIG.guestbookLabel)}&per_page=30`;
+        const res = await fetch(apiUrl, { headers: { Accept: 'application/vnd.github+json' } });
+        if (res.ok) {
+          const issues = await res.json();
+          const live = (Array.isArray(issues) ? issues : [])
+            .filter((i) => i && !i.pull_request && i.state === 'open')
+            .map((i) => {
+              const parsed = parseGuestbookIssueBody(i.body || '', i.user?.login || 'Visitor');
+              return normalizeGuestbookEntry({
+                id: `gh-${i.number}`,
+                name: parsed.name,
+                stamp: parsed.stamp,
+                message: parsed.message,
+                createdAt: i.created_at,
+                source: 'github',
+                url: i.html_url,
+              });
+            })
+            .filter(Boolean);
+          const existingIds = new Set(live.map((e) => e.id));
+          const starters = remoteEntries.filter((e) => e.source === 'starter' && !existingIds.has(e.id));
+          remoteEntries = [...live, ...starters];
+          if (guestSyncEl) guestSyncEl.textContent = `Live synced (${live.length} GitHub issues)`;
+        }
+      } catch {
+        // Keep guestbook.json silently if rate-limited or offline.
+      }
+    }
+
+    renderGuestbook();
+  }
+
+  function clearFormErrors() {
+    if (gbErrorSummary) {
+      gbErrorSummary.hidden = true;
+      gbErrorSummary.textContent = '';
+    }
+    if (gbNameErr) {
+      gbNameErr.hidden = true;
+      gbNameErr.textContent = '';
+    }
+    if (gbMsgErr) {
+      gbMsgErr.hidden = true;
+      gbMsgErr.textContent = '';
+    }
+  }
+
+  function openGuestbookModal(opener) {
+    lastOpener = opener || null;
+    clearFormErrors();
+    if (gbPublishBox) gbPublishBox.hidden = true;
+    if (dialog && typeof dialog.showModal === 'function') {
+      dialog.showModal();
+      gbName?.focus();
+    }
+  }
+
+  function closeGuestbookModal() {
+    if (dialog?.open) dialog.close();
+    if (lastOpener && typeof lastOpener.focus === 'function') {
+      lastOpener.focus();
+    }
+  }
+
+  document.querySelectorAll('.js-open-guestbook').forEach((btn) => {
+    btn.addEventListener('click', () => openGuestbookModal(btn));
+  });
+  document.getElementById('gb-close-btn')?.addEventListener('click', closeGuestbookModal);
+  document.getElementById('gb-cancel-btn')?.addEventListener('click', closeGuestbookModal);
+  dialog?.addEventListener('click', (e) => {
+    if (e.target === dialog) closeGuestbookModal();
+  });
+  dialog?.addEventListener('close', () => {
+    if (lastOpener && typeof lastOpener.focus === 'function') lastOpener.focus();
+  });
+
+  gbMessage?.addEventListener('input', () => {
+    if (gbCharCount) gbCharCount.textContent = `${gbMessage.value.length} / 280`;
+  });
+
+  gbForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    clearFormErrors();
+    const formData = new FormData(gbForm);
+    const checked = validateGuestbookInput({
+      name: formData.get('name'),
+      stamp: formData.get('stamp'),
+      message: formData.get('message'),
+    });
+
+    if (!checked.ok) {
+      const msgs = Object.values(checked.errors);
+      if (gbErrorSummary) {
+        gbErrorSummary.textContent = msgs.join(' ');
+        gbErrorSummary.hidden = false;
+        gbErrorSummary.focus();
+      }
+      if (checked.errors.name && gbNameErr) {
+        gbNameErr.textContent = checked.errors.name;
+        gbNameErr.hidden = false;
+      }
+      if (checked.errors.message && gbMsgErr) {
+        gbMsgErr.textContent = checked.errors.message;
+        gbMsgErr.hidden = false;
+      }
+      return;
+    }
+
+    const issueUrl = buildGuestbookIssueUrl(checked.value, APP_CONFIG);
+    const entry = normalizeGuestbookEntry({
+      id: `local-${Date.now()}`,
+      name: checked.value.name,
+      stamp: checked.value.stamp,
+      message: checked.value.message,
+      createdAt: new Date().toISOString(),
+      source: 'local',
+      url: issueUrl,
+    });
+
+    if (entry) {
+      localEntries = [entry, ...localEntries].slice(0, 10);
+      writeJson(STORAGE_KEYS.localGuestbook, localEntries);
+    }
+
+    renderGuestbook();
+    if (gbGithubLink) gbGithubLink.href = issueUrl;
+    if (gbPublishBox) gbPublishBox.hidden = false;
+    if (guestStatusEl) guestStatusEl.textContent = 'Message saved locally. Click Post Publicly on GitHub to share with all visitors.';
+    gbForm.reset();
+    if (gbCharCount) gbCharCount.textContent = '0 / 280';
+
+    addCheer(50);
+    audio.playSfx('gift');
+    fx.spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 26);
+    showToast('Saved! Click "Post Publicly on GitHub" to share with everyone!');
+  });
+
+  document.getElementById('guestbook-refresh-btn')?.addEventListener('click', () => {
+    loadGuestbook({ checkLiveApi: true });
+    showToast('Guestbook refreshed!');
+  });
+
+  loadGuestbook({ checkLiveApi: false });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', main, { once: true });
+} else {
+  main();
+}

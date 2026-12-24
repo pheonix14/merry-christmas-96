@@ -1,0 +1,15 @@
+{
+  "name": "merry-christmas-96",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "XMAS '96 Arcade OS — 90s retro interactive parallax Merry Christmas web app by pheonix14",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/build-site.mjs",
+    "guestbook": "node scripts/build-guestbook.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

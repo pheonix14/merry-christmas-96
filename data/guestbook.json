@@ -1,0 +1,29 @@
+[
+  {
+    "id": "starter-1",
+    "name": "pheonix14",
+    "stamp": "star",
+    "message": "Merry Christmas 2026! Turn on JingleBox '96, decorate the pixel tree, and leave your wish for everyone who visits.",
+    "createdAt": "2026-12-25T00:00:00.000Z",
+    "source": "starter",
+    "url": "https://github.com/pheonix14"
+  },
+  {
+    "id": "starter-2",
+    "name": "Santa_BIOS_v96",
+    "stamp": "santa",
+    "message": "HO HO HO! Reindeer drivers updated successfully. Don't forget to click the flying sleigh across the moon!",
+    "createdAt": "2026-12-24T22:15:00.000Z",
+    "source": "starter",
+    "url": ""
+  },
+  {
+    "id": "starter-3",
+    "name": "PixelElf_96",
+    "stamp": "gamepad",
+    "message": "Drop a message via GitHub Issues and the Pages bot posts it right onto this wall for every visitor to read.",
+    "createdAt": "2026-12-24T18:30:00.000Z",
+    "source": "starter",
+    "url": ""
+  }
+]

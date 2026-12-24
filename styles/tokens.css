@@ -1,0 +1,94 @@
+/* XMAS '96 Arcade OS — Design Tokens (Primitive + Semantic) */
+
+:root {
+  /* Primitives: Sky & Night */
+  --sky-950: #050817;
+  --sky-900: #0b1230;
+  --sky-800: #142252;
+  --sky-700: #1f3575;
+  --sky-600: #2f549e;
+
+  /* Primitives: Win95 Chrome */
+  --chrome-light: #f4f6f9;
+  --chrome-face: #c4c8d0;
+  --chrome-mid: #8e95a3;
+  --chrome-dark: #424959;
+  --chrome-ink: #111521;
+
+  /* Primitives: Holiday Neon & Retro Ink */
+  --ink-cream: #f8f5ec;
+  --ink-muted: #c8d4f0;
+  --gold-400: #ffd94a;
+  --gold-600: #d99b00;
+  --holly-500: #ff445f;
+  --holly-700: #b31932;
+  --pine-500: #28a863;
+  --pine-700: #14683b;
+  --mint-400: #52ffad;
+  --cyan-400: #6be8ff;
+  --violet-500: #8f63ff;
+
+  /* Semantic surfaces */
+  --color-bg: var(--sky-950);
+  --color-panel-dark: #0a1026;
+  --color-panel-alt: #111c3d;
+  --color-window: var(--chrome-face);
+  --color-window-ink: var(--chrome-ink);
+  --color-on-dark: var(--ink-cream);
+  --color-muted-dark: var(--ink-muted);
+  --color-title-a: #0a2d8a;
+  --color-title-b: #1e62d6;
+  --color-title-holiday-a: #8c1228;
+  --color-title-holiday-b: #d62849;
+  --color-accent: var(--gold-400);
+  --color-focus: #ffdf59;
+  --color-success: var(--mint-400);
+  --color-danger: #ff7a8d;
+  --color-border-dark: #384e88;
+
+  /* Typography */
+  --font-pixel: 'Press Start 2P', 'Courier New', ui-monospace, monospace;
+  --font-mono: 'VT323', 'Courier New', ui-monospace, monospace;
+
+  --text-xs: 0.65rem;
+  --text-sm: 0.8rem;
+  --text-base: 1.25rem;
+  --text-lg: 1.5rem;
+  --text-xl: clamp(1.35rem, 3.2vw, 2.2rem);
+  --text-hero: clamp(1.7rem, 5.2vw, 3.5rem);
+
+  /* Spacing (8px base + 4px half step) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Shape & Bevels */
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --bevel-raised: inset 2px 2px 0 var(--chrome-light), inset -2px -2px 0 var(--chrome-dark), 3px 3px 0 rgba(0, 0, 0, 0.55);
+  --bevel-sunken: inset 2px 2px 0 var(--chrome-dark), inset -2px -2px 0 var(--chrome-light);
+  --shadow-window: 0 12px 32px rgba(0, 0, 0, 0.6), 6px 6px 0 rgba(5, 8, 23, 0.85);
+  --shadow-pixel-btn: 0 4px 0 #4f121e, 0 8px 18px rgba(0, 0, 0, 0.45);
+
+  /* Z-index layers */
+  --z-sky: 0;
+  --z-snow: 15;
+  --z-content: 20;
+  --z-lights: 30;
+  --z-player: 40;
+  --z-taskbar: 50;
+  --z-crt: 60;
+  --z-modal: 80;
+  --z-toast: 90;
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur-med: 260ms;
+  --dur-slow: 600ms;
+  --ease-step: cubic-bezier(0.2, 0.9, 0.25, 1);
+}

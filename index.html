@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'self';"
+  />
+  <meta name="theme-color" content="#050817" />
+  <meta
+    name="description"
+    content="XMAS '96 Arcade OS — A 90s retro interactive parallax Merry Christmas web app with Jingle Bells chiptune music, mini-games, and shared guestbook. Developed by pheonix14."
+  />
+  <title>XMAS '96 Arcade OS — Merry Christmas by pheonix14</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050817'/%3E%3Cpolygon points='16,3 6,16 26,16' fill='%231e8e4e'/%3E%3Cpolygon points='16,11 4,25 28,25' fill='%23136537'/%3E%3Crect x='13' y='25' width='6' height='5' fill='%236b3a19'/%3E%3Ccircle cx='16' cy='4' r='2.5' fill='%23ffd94a'/%3E%3Ccircle cx='12' cy='18' r='1.8' fill='%23ff445f'/%3E%3Ccircle cx='20' cy='21' r='1.8' fill='%236be8ff'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/retro.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to interactive apps</a>
+
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+  <div class="crt-overlay" aria-hidden="true"></div>
+
+  <div class="fairy-lights" aria-hidden="true">
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+    <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- ==================== HERO PARALLAX HEADER ==================== -->
+  <header id="hero" class="hero">
+    <div class="hero-layer" data-parallax-depth="0.08" aria-hidden="true">
+      <div class="hero-stars"></div>
+      <div class="aurora"></div>
+      <div class="pixel-moon">
+        <span class="moon-crater c1"></span>
+        <span class="moon-crater c2"></span>
+        <span class="moon-crater c3"></span>
+      </div>
+    </div>
+
+    <div class="hero-layer" data-parallax-depth="0.22" aria-hidden="true">
+      <svg class="mountain-svg" viewBox="0 0 1440 360" preserveAspectRatio="xMidYMax slice">
+        <polygon points="0,360 0,240 160,120 310,220 490,82 690,235 860,115 1030,210 1240,68 1440,205 1440,360" fill="#182a63" />
+        <polygon points="160,120 112,156 142,160 160,148 184,162 212,158" fill="#dcebff" />
+        <polygon points="490,82 430,130 468,136 490,118 518,134 550,128" fill="#e6f2ff" />
+        <polygon points="860,115 806,154 836,158 860,144 888,160 912,152" fill="#d4e6ff" />
+        <polygon points="1240,68 1178,118 1216,124 1240,104 1268,122 1304,116" fill="#edf6ff" />
+        <polygon points="0,360 0,285 220,175 410,265 620,165 820,275 1040,158 1270,265 1440,195 1440,360" fill="#11204f" />
+      </svg>
+    </div>
+
+    <div class="hero-layer" data-parallax-depth="0.4" aria-hidden="true">
+      <svg class="forest-svg" viewBox="0 0 1440 280" preserveAspectRatio="xMidYMax slice">
+        <!-- Left Pines -->
+        <g fill="#0c2f2c">
+          <polygon points="70,110 25,215 115,215" />
+          <polygon points="70,82 36,162 104,162" />
+          <polygon points="150,130 108,225 192,225" />
+          <polygon points="150,102 118,175 182,175" />
+          <polygon points="245,142 205,235 285,235" />
+          <!-- Right Pines -->
+          <polygon points="1180,120 1138,225 1222,225" />
+          <polygon points="1180,90 1150,168 1210,168" />
+          <polygon points="1275,105 1228,222 1322,222" />
+          <polygon points="1275,76 1240,160 1310,160" />
+          <polygon points="1365,135 1325,232 1405,232" />
+        </g>
+        <!-- Tiny Cozy Cabin -->
+        <g transform="translate(950 182)">
+          <rect x="0" y="20" width="66" height="44" fill="#5c2d16" />
+          <polygon points="-8,24 33,-6 74,24" fill="#9c1b2e" />
+          <polygon points="-8,24 33,-6 74,24 68,28 33,2 -2,28" fill="#f4f8ff" />
+          <rect x="10" y="34" width="14" height="14" fill="#ffd94a" />
+          <rect x="42" y="34" width="14" height="14" fill="#ffd94a" />
+          <rect x="27" y="42" width="12" height="22" fill="#3a190a" />
+          <rect x="48" y="-4" width="10" height="18" fill="#6d4c41" />
+          <circle cx="54" cy="-14" r="5" fill="#d9e6ff" opacity="0.65" />
+          <circle cx="62" cy="-25" r="7" fill="#d9e6ff" opacity="0.45" />
+        </g>
+      </svg>
+    </div>
+
+    <button
+      id="santa-btn"
+      class="santa-fly-btn"
+      type="button"
+      aria-label="Click flying Santa's sleigh for a bonus surprise!"
+    >
+      <svg width="168" height="58" viewBox="0 0 168 58" aria-hidden="true">
+        <!-- Reins -->
+        <line x1="68" y1="30" x2="146" y2="28" stroke="#ffd94a" stroke-width="2" />
+        <!-- Sleigh -->
+        <rect x="10" y="28" width="54" height="14" fill="#d62849" />
+        <rect x="6" y="20" width="12" height="16" fill="#ffd94a" />
+        <path d="M4,46 L68,46 L74,38" fill="none" stroke="#ffd94a" stroke-width="4" stroke-linecap="square" />
+        <!-- Toy Sack -->
+        <rect x="18" y="14" width="16" height="16" fill="#1f9d55" />
+        <rect x="20" y="10" width="10" height="6" fill="#ffd94a" />
+        <!-- Santa -->
+        <rect x="36" y="16" width="14" height="14" fill="#ff3b5c" />
+        <rect x="38" y="8" width="10" height="9" fill="#ffd2b0" />
+        <rect x="38" y="4" width="12" height="5" fill="#ff3b5c" />
+        <rect x="36" y="13" width="12" height="5" fill="#ffffff" />
+        <!-- Reindeer 1 -->
+        <g transform="translate(88 18)">
+          <rect x="0" y="8" width="20" height="10" fill="#8d5524" />
+          <rect x="14" y="0" width="10" height="10" fill="#8d5524" />
+          <rect x="18" y="-8" width="3" height="8" fill="#ffd94a" />
+          <rect x="2" y="18" width="4" height="8" fill="#5c3317" />
+          <rect x="14" y="18" width="4" height="8" fill="#5c3317" />
+        </g>
+        <!-- Rudolph -->
+        <g transform="translate(128 16)">
+          <rect x="0" y="8" width="22" height="10" fill="#a0602a" />
+          <rect x="16" y="0" width="10" height="10" fill="#a0602a" />
+          <rect x="24" y="4" width="5" height="5" fill="#ff3355" />
+          <rect x="19" y="-8" width="3" height="8" fill="#ffd94a" />
+          <rect x="2" y="18" width="4" height="8" fill="#5c3317" />
+          <rect x="16" y="18" width="4" height="8" fill="#5c3317" />
+        </g>
+      </svg>
+      <span class="santa-fly-hint">CLICK SANTA!</span>
+    </button>
+
+    <div class="hero-layer" data-parallax-depth="0.58" aria-hidden="true">
+      <svg class="snowbank-svg" viewBox="0 0 1440 160" preserveAspectRatio="xMidYMax slice">
+        <path d="M0,78 Q220,24 460,72 T960,64 T1440,86 L1440,160 L0,160 Z" fill="#cde4ff" />
+        <path d="M0,104 Q300,56 640,98 T1440,102 L1440,160 L0,160 Z" fill="#f3f8ff" />
+      </svg>
+    </div>
+
+    <div class="hero-content">
+      <div class="hero-badge">★ EST. DEC 25, 1996 · 16-BIT STEREO ★</div>
+      <h1 class="hero-title">MERRY CHRISTMAS</h1>
+      <p class="hero-subtitle">XMAS '96 ARCADE OS</p>
+      <p class="hero-lead">
+        Fire up the chiptune <strong>Jingle Bells</strong> synth, decorate the pixel tree,
+        unwrap 9 secrets, play Snowball Arcade, and sign the shared guestbook for everyone to read!
+      </p>
+      <div class="hero-actions">
+        <button id="hero-play-btn" class="btn-retro btn-holly" type="button">
+          ▶ PLAY JINGLE BELLS
+        </button>
+        <button class="btn-retro btn-gold js-open-guestbook" type="button">
+          ✉ LEAVE A MESSAGE
+        </button>
+        <a class="btn-retro btn-pine" href="#windows">
+          🎄 EXPLORE APPS
+        </a>
+      </div>
+      <div class="hero-credit-chip">DEVELOPED BY PHEONIX14 · ZERO TRACKERS · GITHUB PAGES</div>
+    </div>
+
+    <a class="scroll-cue" href="#windows">▼ SCROLL DOWN ▼</a>
+  </header>
+
+  <!-- ==================== MARQUEE + ODOMETER ==================== -->
+  <div class="ticker-strip" role="region" aria-label="Holiday ticker and stats">
+    <div class="marquee-viewport">
+      <div class="marquee-track">
+        *** WELCOME TO XMAS '96 ARCADE OS *** MERRY CHRISTMAS &amp; HAPPY HOLIDAYS ***
+        CLICK SANTA FLYING OVER THE MOON FOR +100 CHEER ***
+        TURN ON JINGLEBOX '96 FOR LIVE 8-BIT JINGLE BELLS ***
+        SIGN GUESTBOOK.TXT SO OTHER VISITORS CAN READ YOUR WISH ***
+        DEVELOPED BY PHEONIX14 ***
+      </div>
+    </div>
+    <div class="stats-row">
+      <span class="odometer" title="Retro hit counter">VISITOR #<span id="hit-counter">001997</span></span>
+      <span class="odometer" title="Your holiday cheer score">CHEER <span id="cheer-score">0</span></span>
+      <button id="crt-toggle-btn" class="btn-retro btn-sm" type="button" aria-pressed="true">
+        CRT: ON
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== FLOATING WINAMP JINGLEBOX ==================== -->
+  <aside id="jinglebox" class="jinglebox is-collapsed" aria-label="JingleBox 96 music player">
+    <div class="win-titlebar">
+      <span class="win-title-text"><span class="win-icon" aria-hidden="true">🎵</span> JINGLEBOX '96</span>
+      <div class="win-controls">
+        <button
+          id="jingle-mini-play-btn"
+          class="win-chip"
+          type="button"
+          aria-label="Play or pause Jingle Bells"
+        >▶</button>
+        <button
+          id="jingle-collapse-btn"
+          class="win-chip"
+          type="button"
+          aria-expanded="false"
+          aria-label="Expand or collapse JingleBox music player"
+        >+</button>
+      </div>
+    </div>
+    <div class="jinglebox-body">
+      <div class="jingle-lcd">
+        <span id="jingle-status">PAUSED · 8-BIT NES</span>
+        <div id="eq-bars" class="eq-bars" aria-hidden="true">
+          <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+          <span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span>
+        </div>
+      </div>
+      <div class="jingle-controls">
+        <button id="jingle-play-btn" class="btn-retro btn-sm btn-holly" type="button">▶ PLAY</button>
+        <button id="jingle-stop-btn" class="btn-retro btn-sm" type="button">■ STOP</button>
+        <button id="jingle-voice-btn" class="btn-retro btn-sm btn-gold" type="button">VOICE</button>
+        <button id="jingle-sfx-btn" class="btn-retro btn-sm" type="button" aria-pressed="true">SFX ON</button>
+      </div>
+      <div class="jingle-sliders">
+        <label for="jingle-bpm">
+          BPM: <span id="jingle-bpm-val">132</span>
+          <input id="jingle-bpm" type="range" min="90" max="180" value="132" />
+        </label>
+        <label for="jingle-vol">
+          VOL: <span id="jingle-vol-val">55%</span>
+          <input id="jingle-vol" type="range" min="0" max="100" value="55" />
+        </label>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN INTERACTIVE WINDOWS ==================== -->
+  <main id="main-content" class="desktop">
+    <section id="windows" class="window-grid" aria-label="Interactive holiday apps">
+
+      <!-- 1. TREE_DEC.EXE -->
+      <article id="win-tree" class="win95 span-7">
+        <div class="win-titlebar holiday">
+          <span class="win-title-text"><span class="win-icon" aria-hidden="true">🎄</span> TREE_DEC.EXE — Pixel Tree Decorator</span>
+          <div class="win-controls" aria-hidden="true">
+            <span class="win-chip">?</span>
+          </div>
+        </div>
+        <div class="win-body">
+          <div class="tree-layout">
+            <div
+              id="tree-stage"
+              class="tree-stage"
+              data-light-mode="classic"
+              role="button"
+              tabindex="0"
+              aria-label="Click or press Enter to hang the selected ornament on the Christmas tree"
+            >
+              <svg class="tree-svg" viewBox="0 0 360 390" aria-hidden="true">
+                <!-- Stars -->
+                <circle cx="46" cy="52" r="2" fill="#fff" />
+                <circle cx="305" cy="44" r="2.5" fill="#ffd94a" />
+                <circle cx="62" cy="148" r="2" fill="#6be8ff" />
+                <circle cx="318" cy="126" r="2" fill="#fff" />
+                <!-- Top Star -->
+                <polygon points="180,20 189,44 214,44 194,59 201,82 180,68 159,82 166,59 146,44 171,44" fill="#ffd94a" stroke="#fff6d6" stroke-width="2" />
+                <!-- Tree Tiers -->
+                <polygon points="180,62 118,148 242,148" fill="#1e8e4e" stroke="#0d4a27" stroke-width="4" />
+                <polygon points="180,112 88,228 272,228" fill="#187a42" stroke="#0c3f21" stroke-width="4" />
+                <polygon points="180,176 54,312 306,312" fill="#136537" stroke="#082e18" stroke-width="4" />
+                <!-- Garland -->
+                <path d="M138,136 Q180,162 222,136" fill="none" stroke="#ffd94a" stroke-width="4" stroke-dasharray="8 6" />
+                <path d="M110,212 Q180,252 250,212" fill="none" stroke="#ffd94a" stroke-width="4" stroke-dasharray="8 6" />
+                <path d="M78,288 Q180,334 282,288" fill="none" stroke="#ffd94a" stroke-width="4" stroke-dasharray="8 6" />
+                <!-- Trunk -->
+                <rect x="156" y="312" width="48" height="44" fill="#6b3a19" stroke="#3a1e0b" stroke-width="4" />
+                <!-- Snow ground + Mini gifts -->
+                <ellipse cx="180" cy="368" rx="170" ry="30" fill="#e8f3ff" />
+                <rect x="76" y="330" width="38" height="30" fill="#d62849" stroke="#3b0811" stroke-width="3" />
+                <rect x="92" y="330" width="6" height="30" fill="#ffd94a" />
+                <rect x="242" y="328" width="44" height="32" fill="#2563eb" stroke="#0f2559" stroke-width="3" />
+                <rect x="261" y="328" width="6" height="32" fill="#ff5f85" />
+                <!-- Twinkling Lights -->
+                <g class="tree-lights">
+                  <circle cx="152" cy="126" r="6" fill="#ff445f" />
+                  <circle cx="206" cy="130" r="6" fill="#6be8ff" />
+                  <circle cx="136" cy="196" r="6" fill="#ffd94a" />
+                  <circle cx="180" cy="208" r="6" fill="#52ffad" />
+                  <circle cx="228" cy="194" r="6" fill="#ff445f" />
+                  <circle cx="106" cy="272" r="7" fill="#6be8ff" />
+                  <circle cx="156" cy="282" r="7" fill="#ffd94a" />
+                  <circle cx="206" cy="280" r="7" fill="#ff445f" />
+                  <circle cx="256" cy="270" r="7" fill="#52ffad" />
+                </g>
+              </svg>
+              <div id="ornament-layer" class="ornament-layer" aria-hidden="true"></div>
+            </div>
+
+            <div>
+              <p class="guestbook-note" style="color:#1c2233;margin-top:0">Pick an ornament &amp; click anywhere on the tree!</p>
+              <div id="ornament-palette" class="palette-grid" role="group" aria-label="Ornament picker"></div>
+            </div>
+          </div>
+
+          <div class="toolbar-wrap">
+            <button id="tree-lights-btn" class="btn-retro btn-sm btn-gold" type="button">LIGHTS: CLASSIC</button>
+            <button id="tree-storm-btn" class="btn-retro btn-sm" type="button" aria-pressed="false">BLIZZARD: OFF</button>
+            <button id="tree-auto-btn" class="btn-retro btn-sm btn-pine" type="button">AUTO-DECORATE</button>
+            <button id="tree-undo-btn" class="btn-retro btn-sm" type="button">UNDO</button>
+            <button id="tree-clear-btn" class="btn-retro btn-sm" type="button">CLEAR</button>
+          </div>
+        </div>
+        <div class="win-status">
+          <span id="tree-count">0 ornaments hung</span>
+          <span>Saved locally</span>
+        </div>
+      </article>
+
+      <!-- 2. GIFTS_96.ZIP -->
+      <article id="win-gifts" class="win95 span-5">
+        <div class="win-titlebar">
+          <span class="win-title-text"><span class="win-icon" aria-hidden="true">🎁</span> GIFTS_96.ZIP — 9 Surprises</span>
+        </div>
+        <div class="win-body">
+          <div id="gift-grid" class="gift-grid" role="group" aria-label="Holiday gift boxes"></div>
+          <div id="gift-reveal" class="gift-reveal" aria-live="polite">
+            <h3>SELECT A PRESENT!</h3>
+            <p style="margin:0">Click any wrapped box above to pop confetti and unlock a retro 90s holiday fortune or joke.</p>
+          </div>
+          <div class="toolbar-wrap" style="justify-content:space-between;align-items:center">
+            <span id="gift-progress" style="font-family:var(--font-pixel);font-size:0.62rem">OPENED: 0 / 9</span>
+            <button id="gift-reset-btn" class="btn-retro btn-sm" type="button">RE-WRAP ALL</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- 3. SNOWBALL.EXE -->
+      <article id="win-game" class="win95 span-6">
+        <div class="win-titlebar holiday">
+          <span class="win-title-text"><span class="win-icon" aria-hidden="true">⛄</span> SNOWBALL.EXE — 30s Arcade</span>
+        </div>
+        <div class="win-body dark-surface">
+          <div class="arcade-hud">
+            <div>SCORE<strong id="arcade-score">0</strong></div>
+            <div>TIME<strong id="arcade-time">30s</strong></div>
+            <div>COMBO<strong id="arcade-combo">x1</strong></div>
+            <div>HI-SCORE<strong id="arcade-high">0</strong></div>
+          </div>
+          <div id="arcade-grid" class="arcade-grid" role="group" aria-label="Snowball Arcade targets. Keys 1 to 9 hit slots."></div>
+          <div class="toolbar-wrap" style="justify-content:space-between;align-items:center">
+            <button id="arcade-start-btn" class="btn-retro btn-sm btn-gold" type="button">▶ START 30S GAME</button>
+            <span id="arcade-status" aria-live="polite" style="color:var(--cyan-400);font-size:1.15rem">
+              Hit ⛄+10 · 🧝+15 · ⭐+30 · Avoid 🪨-5
+            </span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 4. CARD_MAKER.EXE -->
+      <article id="win-card" class="win95 span-6">
+        <div class="win-titlebar">
+          <span class="win-title-text"><span class="win-icon" aria-hidden="true">💾</span> CARD_MAKER.EXE — Retro E-Card</span>
+        </div>
+        <div class="win-body">
+          <div class="card-layout">
+            <form id="card-form" class="retro-form" novalidate>
+              <div class="field">
+                <label for="card-to">TO</label>
+                <input id="card-to" type="text" maxlength="28" value="Friend" />
+              </div>
+              <div class="field">
+                <label for="card-from">FROM</label>
+                <input id="card-from" type="text" maxlength="28" value="pheonix14" />
+              </div>
+              <div class="field">
+                <label for="card-wish">WISH MESSAGE</label>
+                <textarea id="card-wish" rows="3" maxlength="200">May your snow stay crisp, your cocoa hot, and your code bug-free in 2027!</textarea>
+              </div>
+              <div class="field">
+                <label for="card-theme">THEME</label>
+                <select id="card-theme">
+                  <option value="midnight">Midnight Pixel</option>
+                  <option value="win95">Win95 Classic</option>
+                  <option value="arcade">Neon Arcade</option>
+                  <option value="candy">Candy Cane</option>
+                </select>
+              </div>
+              <div class="toolbar-wrap">
+                <button id="card-copy-btn" class="btn-retro btn-sm btn-gold" type="button">COPY SHARE LINK</button>
+                <button id="card-download-btn" class="btn-retro btn-sm btn-pine" type="button">DOWNLOAD PNG</button>
+              </div>
+            </form>
+
+            <div id="ecard-preview" class="ecard-preview" data-theme="midnight" aria-live="polite">
+              <div class="ecard-header">★ MERRY CHRISTMAS '96 ★</div>
+              <div id="preview-to" class="ecard-meta">TO: Friend</div>
+              <div id="preview-wish" class="ecard-wish">May your snow stay crisp, your cocoa hot, and your code bug-free in 2027!</div>
+              <div id="preview-from" class="ecard-meta">FROM: pheonix14</div>
+            </div>
+          </div>
+          <p class="card-tip">
+            Tip: <strong>Copy Share Link</strong> puts your wish right into the URL hash — send it to friends and their browser loads your custom card safely with zero servers!
+          </p>
+        </div>
+      </article>
+
+      <!-- 5. GUESTBOOK.TXT — SHARED PUBLIC GUESTBOOK -->
+      <article id="win-guestbook" class="win95">
+        <div class="win-titlebar holiday">
+          <span class="win-title-text"><span class="win-icon" aria-hidden="true">✉</span> GUESTBOOK.TXT — Public Holiday Wall</span>
+        </div>
+        <div class="win-body dark-surface">
+          <div class="guestbook-top">
+            <div>
+              <h2 style="margin:0;font-family:var(--font-pixel);font-size:0.86rem;color:var(--gold-400)">
+                MESSAGES FROM VISITORS (<span id="guestbook-count">0</span>)
+              </h2>
+              <p class="guestbook-note">
+                Everyone reads instantly via GitHub Pages <code>guestbook.json</code> (no login needed).
+                Post publicly via a free GitHub Issue — our Action adds it right to this wall!
+              </p>
+            </div>
+            <div class="toolbar-wrap">
+              <button class="btn-retro btn-gold js-open-guestbook" type="button">✉ LEAVE A MESSAGE</button>
+              <button id="guestbook-refresh-btn" class="btn-retro btn-sm" type="button">↻ REFRESH</button>
+            </div>
+          </div>
+          <div id="guestbook-status" class="sr-only" role="status" aria-live="polite"></div>
+          <div id="guestbook-list" class="guestbook-list" aria-label="Guestbook entries"></div>
+        </div>
+        <div class="win-status">
+          <span>Moderation &amp; spam guard: GitHub Issues label "guestbook"</span>
+          <span id="guestbook-sync-label">Loaded local + starter feed</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== FINALE CREDITS & GITHUB CTA ==================== -->
+    <section id="credits" class="finale" aria-label="Credits and more projects">
+      <div style="font-size:2.4rem" aria-hidden="true">🎄 ⭐ 🎅</div>
+      <h2 class="finale-credit">Developed by pheonix14</h2>
+      <p class="finale-sub">
+        Thanks for scrolling through XMAS '96 Arcade OS! Built with zero trackers, live Web Audio Jingle Bells,
+        pixel parallax, and a real GitHub Pages guestbook. Want to explore more open-source tools and retro experiments?
+      </p>
+      <a
+        class="btn-retro btn-gold cta-github"
+        href="https://github.com/pheonix14"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+        </svg>
+        CHECKOUT OTHER PROJECTS
+      </a>
+      <div class="webring-badges" aria-label="90s web badges">
+        <span class="pixel-badge">XMAS '96 CERTIFIED</span>
+        <span class="pixel-badge">16-BIT WEB AUDIO</span>
+        <span class="pixel-badge">NO TRACKERS</span>
+        <span class="pixel-badge">OPEN SOURCE</span>
+      </div>
+      <footer class="finale-legal">
+        Developed by <strong>pheonix14</strong> · Jingle Bells (James Lord Pierpont, 1857 — public domain) ·
+        Fonts: Press Start 2P &amp; VT323 (SIL OFL 1.1)
+      </footer>
+    </section>
+  </main>
+
+  <!-- ==================== BOTTOM WIN95 TASKBAR ==================== -->
+  <nav class="taskbar" aria-label="Quick navigation taskbar">
+    <div class="taskbar-left">
+      <a class="task-btn" href="#hero">⊞ SKY</a>
+      <a class="task-btn" href="#win-tree">🎄 TREE</a>
+      <a class="task-btn" href="#win-gifts">🎁 GIFTS</a>
+      <a class="task-btn" href="#win-game">⛄ GAME</a>
+      <a class="task-btn" href="#win-card">💾 CARD</a>
+      <a class="task-btn" href="#win-guestbook">✉ WALL</a>
+      <a class="task-btn" href="#credits">★ CREDITS</a>
+    </div>
+    <div class="taskbar-tray">
+      <span class="hide-sm">DEC 25</span>
+      <span id="taskbar-clock">00:00</span>
+    </div>
+  </nav>
+
+  <!-- ==================== LEAVE A MESSAGE DIALOG ==================== -->
+  <dialog id="guestbook-dialog" class="retro-dialog" aria-labelledby="gb-dialog-title">
+    <div class="win-titlebar holiday">
+      <span id="gb-dialog-title" class="win-title-text">✉ Leave a Holiday Message</span>
+      <button id="gb-close-btn" class="win-chip" type="button" aria-label="Close message dialog">X</button>
+    </div>
+    <div class="dialog-body">
+      <div id="gb-error-summary" class="error-summary" tabindex="-1" role="alert" hidden></div>
+
+      <form id="guestbook-form" class="retro-form" novalidate>
+        <div class="field">
+          <label for="gb-name">DISPLAY NAME (2–32 chars)</label>
+          <input id="gb-name" name="name" type="text" maxlength="32" autocomplete="nickname" aria-describedby="gb-name-error" />
+          <span id="gb-name-error" class="field-error" hidden></span>
+        </div>
+
+        <fieldset class="stamp-grid">
+          <legend style="font-family:var(--font-pixel);font-size:0.6rem;margin-bottom:6px">CHOOSE A STAMP</legend>
+          <div id="gb-stamp-options" class="stamp-grid" style="grid-column:1 / -1"></div>
+        </fieldset>
+
+        <div class="field">
+          <label for="gb-message">HOLIDAY MESSAGE (3–280 chars)</label>
+          <textarea id="gb-message" name="message" rows="4" maxlength="280" aria-describedby="gb-message-error gb-char-count"></textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span id="gb-message-error" class="field-error" hidden></span>
+            <span id="gb-char-count" style="font-size:1rem;color:#273045;margin-left:auto">0 / 280</span>
+          </div>
+        </div>
+
+        <div class="toolbar-wrap" style="justify-content:flex-end">
+          <button id="gb-cancel-btn" class="btn-retro btn-sm" type="button">CANCEL</button>
+          <button class="btn-retro btn-gold" type="submit">POST MESSAGE</button>
+        </div>
+      </form>
+
+      <div id="gb-publish-box" class="publish-callout" hidden>
+        <p><strong style="color:var(--mint-400)">Saved to your wall preview!</strong></p>
+        <p>
+          To publish it for <strong>all other visitors</strong> on GitHub Pages, click below and press
+          <strong>Submit new issue</strong> on GitHub (free account). Our workflow updates <code>guestbook.json</code> automatically!
+        </p>
+        <a
+          id="gb-github-link"
+          class="btn-retro btn-pine"
+          href="https://github.com/pheonix14/merry-christmas-96/issues/new"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          POST PUBLICLY ON GITHUB ↗
+        </a>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

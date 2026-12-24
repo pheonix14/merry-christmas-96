@@ -1,0 +1,38 @@
+name: Holiday Guestbook Message
+description: Leave a public Merry Christmas message on the XMAS '96 Arcade OS wall!
+title: "Guestbook: "
+labels: ["guestbook"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Post a friendly holiday wish below. It will be sanitized and published automatically to `guestbook.json` on GitHub Pages!
+  - type: input
+    id: display-name
+    attributes:
+      label: Display Name
+      description: 2–32 characters
+      placeholder: RetroSanta96
+    validations:
+      required: true
+  - type: dropdown
+    id: stamp
+    attributes:
+      label: Stamp
+      options:
+        - santa
+        - tree
+        - snowman
+        - star
+        - gift
+        - gamepad
+    validations:
+      required: true
+  - type: textarea
+    id: holiday-message
+    attributes:
+      label: Holiday Message
+      description: 3–280 characters (plain text only)
+      placeholder: Merry Christmas from 1996!
+    validations:
+      required: true

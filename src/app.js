@@ -764,7 +764,7 @@ function main() {
     ctx.textAlign = 'center';
     ctx.fillStyle = t.accent;
     ctx.font = 'bold 20px monospace';
-    ctx.fillText("★ MERRY CHRISTMAS '96 ★", 320, 86);
+    ctx.fillText('★ MERRY CHRISTMAS 26 ★', 320, 86);
     ctx.fillStyle = t.fg;
     ctx.font = 'bold 22px monospace';
     ctx.fillText(`TO: ${card.to}`, 320, 134);
@@ -782,13 +782,13 @@ function main() {
     ctx.font = 'bold 20px monospace';
     ctx.fillText(`FROM: ${card.from}`, 320, 322);
     ctx.font = '14px monospace';
-    ctx.fillText("XMAS '96 Arcade OS · Developed by pheonix14", 320, 352);
+    ctx.fillText('Merry Christmas 26 · Developed by pheonix14', 320, 352);
     const a = document.createElement('a');
-    a.download = 'xmas96-card.png';
+    a.download = 'merry-christmas-26-card.png';
     a.href = canvas.toDataURL('image/png');
     a.click();
     audio.playSfx('gift');
-    showToast('Downloaded xmas96-card.png!');
+    showToast('Downloaded merry-christmas-26-card.png!');
   });
 
   // ==================== SHARED GUESTBOOK (HOME + FULL PAGE) ====================
@@ -881,7 +881,7 @@ function main() {
     if (entries.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'guestbook-note';
-      empty.textContent = "No messages yet — be the first to sign the XMAS '96 wall!";
+      empty.textContent = 'No messages yet — be the first to sign Merry Christmas 26!';
       container.append(empty);
       return;
     }

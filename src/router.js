@@ -3,37 +3,37 @@ export const ROUTE_META = Object.freeze({
     id: 'home',
     hash: '#/',
     label: 'HOME',
-    title: "XMAS '96 Arcade OS — Merry Christmas by pheonix14",
+    title: 'Merry Christmas 26 — by pheonix14',
   }),
   tree: Object.freeze({
     id: 'tree',
     hash: '#/tree',
     label: 'TREE DECORATOR',
-    title: "TREE_DEC.EXE — XMAS '96",
+    title: 'TREE_DEC.EXE — Merry Christmas 26',
   }),
   gifts: Object.freeze({
     id: 'gifts',
     hash: '#/gifts',
     label: '9 GIFTS',
-    title: "GIFTS_96.ZIP — XMAS '96",
+    title: 'GIFTS_26.ZIP — Merry Christmas 26',
   }),
   game: Object.freeze({
     id: 'game',
     hash: '#/game',
     label: 'SNOWBALL GAME',
-    title: "SNOWBALL.EXE — XMAS '96",
+    title: 'SNOWBALL.EXE — Merry Christmas 26',
   }),
   card: Object.freeze({
     id: 'card',
     hash: '#/card',
     label: 'E-CARD MAKER',
-    title: "CARD_MAKER.EXE — XMAS '96",
+    title: 'CARD_MAKER.EXE — Merry Christmas 26',
   }),
   guestbook: Object.freeze({
     id: 'guestbook',
     hash: '#/guestbook',
     label: 'GUESTBOOK',
-    title: "GUESTBOOK.TXT — XMAS '96",
+    title: 'GUESTBOOK.TXT — Merry Christmas 26',
   }),
 });
 

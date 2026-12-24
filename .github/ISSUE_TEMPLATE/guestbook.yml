@@ -1,5 +1,5 @@
 name: Holiday Guestbook Message
-description: Leave a public Merry Christmas message on the XMAS '96 Arcade OS wall!
+description: Leave a public Merry Christmas message on the Merry Christmas 26 wall!
 title: "Guestbook: "
 labels: ["guestbook"]
 body:
@@ -33,6 +33,6 @@ body:
     attributes:
       label: Holiday Message
       description: 3–280 characters (plain text only)
-      placeholder: Merry Christmas from 1996!
+      placeholder: Merry Christmas 26!
     validations:
       required: true

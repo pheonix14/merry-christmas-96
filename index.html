@@ -316,60 +316,22 @@
       </div>
 
       <div class="desktop">
-        <!-- Launcher Grid -->
-        <section id="home-apps" class="launcher-section" aria-label="Holiday apps">
-          <h2 class="section-heading">★ PICK A GAME ★</h2>
-          <div class="launcher-grid">
-            <a class="launcher-card" href="#/tree">
-              <span class="launcher-sprite" data-sprite="tree" aria-hidden="true"></span>
-              <h3>TREE DECORATOR</h3>
-              <p>Hang ornaments and switch lights</p>
-              <span class="launcher-progress" id="card-prog-tree">0 ornaments</span>
-            </a>
-            <a class="launcher-card" href="#/gifts">
-              <span class="launcher-sprite" data-sprite="gift" aria-hidden="true"></span>
-              <h3>9 GIFTS</h3>
-              <p>Unwrap holiday jokes and codes</p>
-              <span class="launcher-progress" id="card-prog-gifts">0 / 9 opened</span>
-            </a>
-            <a class="launcher-card" href="#/game">
-              <span class="launcher-sprite" data-sprite="snowman" aria-hidden="true"></span>
-              <h3>SNOWBALL GAME</h3>
-              <p>30s arcade high-score challenge</p>
-              <span class="launcher-progress" id="card-prog-game">HI-SCORE: 0</span>
-            </a>
-            <a class="launcher-card" href="#/card">
-              <span class="launcher-sprite" data-sprite="star" aria-hidden="true"></span>
-              <h3>E-CARD MAKER</h3>
-              <p>Create, share and save a card</p>
-              <span class="launcher-progress">4 themes</span>
-            </a>
-            <a class="launcher-card launcher-wide" href="#/guestbook">
-              <span class="launcher-sprite" data-sprite="santa" aria-hidden="true"></span>
-              <h3>GUESTBOOK</h3>
-              <p>Read wishes and leave your message</p>
-              <span class="launcher-progress" id="card-prog-gb">0 messages</span>
-            </a>
-          </div>
-        </section>
-
-        <!-- Home Wall Preview -->
+        <!-- Home Wall: Everyone's Messages -->
         <article id="home-guestbook" class="win95">
           <div class="win-titlebar holiday">
-            <span class="win-title-text">LATEST MESSAGES</span>
+            <span class="win-title-text">MESSAGES</span>
           </div>
           <div class="win-body dark-surface">
             <div class="guestbook-top">
               <div>
                 <h2 class="gb-heading">GUESTBOOK (<span id="home-gb-count">0</span>)</h2>
-                <p class="guestbook-note">Read wishes from visitors and post your own.</p>
+                <p class="guestbook-note">Read wishes from everyone and leave your own.</p>
               </div>
               <div class="toolbar-wrap">
                 <button class="btn-retro btn-gold js-open-guestbook" type="button">LEAVE A MESSAGE</button>
-                <a class="btn-retro btn-sm btn-pine" href="#/guestbook">VIEW ALL →</a>
               </div>
             </div>
-            <div id="home-guestbook-list" class="guestbook-list" aria-label="Latest guestbook messages"></div>
+            <div id="home-guestbook-list" class="guestbook-list" aria-label="Everyone's guestbook messages"></div>
           </div>
         </article>
 

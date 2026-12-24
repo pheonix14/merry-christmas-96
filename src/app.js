@@ -236,7 +236,7 @@ function main() {
 
   window.addEventListener('hashchange', () => applyRoute(window.location.hash));
   document.getElementById('hero-explore-btn')?.addEventListener('click', () => {
-    document.getElementById('home-apps')?.scrollIntoView({ behavior: getReducedMotion() ? 'auto' : 'smooth' });
+    openDrawer();
   });
 
   // ==================== JINGLEBOX '96 AUDIO ====================
@@ -893,7 +893,7 @@ function main() {
     if (guestCountEl) guestCountEl.textContent = String(merged.length);
     if (homeGuestCountEl) homeGuestCountEl.textContent = String(merged.length);
     renderGuestbookList(guestListEl, merged);
-    renderGuestbookList(homeGuestListEl, merged.slice(0, 4));
+    renderGuestbookList(homeGuestListEl, merged);
     updateProgressBadges();
   }
 

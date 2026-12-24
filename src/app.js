@@ -25,6 +25,8 @@ import {
   hitSlot,
   tickArcade,
 } from './game-logic.js';
+import { resolveRoute, ROUTE_META } from './router.js';
+import { buildVisitCounterUrl, parseVisitCount, resolveFallbackVisits } from './visits.js';
 import { JingleAudioEngine } from './jingle-audio.js';
 import { initParallaxAndSnow } from './parallax.js';
 
@@ -99,18 +101,57 @@ function main() {
       toastEl.hidden = true;
     }, 3200);
   }
-
   renderCheer();
 
-  // ==================== HIT COUNTER & CLOCK ====================
+  // ==================== LIVE GLOBAL VISIT COUNTER ====================
   const hitEl = document.getElementById('hit-counter');
-  const previousVisits = Number(readJson(STORAGE_KEYS.hits, 0)) || 0;
-  const currentVisits = previousVisits + 1;
-  writeJson(STORAGE_KEYS.hits, currentVisits);
-  if (hitEl) {
-    hitEl.textContent = String(APP_CONFIG.baseHitCount + currentVisits).padStart(6, '0');
+  const topVisitEl = document.getElementById('top-visit-count');
+  const visitModeLabel = document.getElementById('visit-mode-label');
+  const liveDots = [document.getElementById('top-live-dot'), document.getElementById('stats-live-dot')];
+
+  const previousLocalVisits = Number(readJson(STORAGE_KEYS.hits, 0)) || 0;
+  let alreadyCountedSession = false;
+  try {
+    alreadyCountedSession = window.sessionStorage.getItem('xmas96:visitHit') === '1';
+  } catch {
+    alreadyCountedSession = false;
+  }
+  const localVisits = alreadyCountedSession ? Math.max(1, previousLocalVisits) : previousLocalVisits + 1;
+  writeJson(STORAGE_KEYS.hits, localVisits);
+
+  function renderVisits(count, isLive) {
+    const text = String(count).padStart(isLive ? 4 : 6, '0');
+    if (hitEl) hitEl.textContent = text;
+    if (topVisitEl) topVisitEl.textContent = isLive ? String(count) : `${count}*`;
+    if (visitModeLabel) visitModeLabel.textContent = isLive ? 'LIVE VISITS' : 'VISITS';
+    liveDots.forEach((dot) => dot?.classList.toggle('is-local', !isLive));
   }
 
+  renderVisits(resolveFallbackVisits(APP_CONFIG.baseHitCount, localVisits), false);
+
+  async function syncLiveVisits() {
+    const action = alreadyCountedSession ? 'get' : 'hit';
+    const url = buildVisitCounterUrl(APP_CONFIG.visitNamespace, APP_CONFIG.visitKey, action);
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const payload = await res.json();
+      const count = parseVisitCount(payload);
+      if (count !== null) {
+        renderVisits(count, true);
+        try {
+          window.sessionStorage.setItem('xmas96:visitHit', '1');
+        } catch {
+          // Ignore sessionStorage restrictions.
+        }
+      }
+    } catch {
+      // Keep honest local fallback silently if offline or ad-blocked.
+    }
+  }
+  syncLiveVisits();
+
+  // ==================== CLOCK ====================
   const clockEl = document.getElementById('taskbar-clock');
   function updateClock() {
     if (!clockEl) return;
@@ -121,21 +162,25 @@ function main() {
 
   // ==================== CRT TOGGLE ====================
   const crtBtn = document.getElementById('crt-toggle-btn');
+  const drawerCrtBtn = document.getElementById('drawer-crt-btn');
   let crtOn = readJson(STORAGE_KEYS.crt, true) !== false;
   function renderCrt() {
     document.body.classList.toggle('crt-off', !crtOn);
-    if (crtBtn) {
-      crtBtn.setAttribute('aria-pressed', String(crtOn));
-      crtBtn.textContent = crtOn ? 'CRT: ON' : 'CRT: OFF';
-    }
+    [crtBtn, drawerCrtBtn].forEach((b) => {
+      if (!b) return;
+      b.setAttribute('aria-pressed', String(crtOn));
+      b.textContent = crtOn ? 'CRT: ON' : 'CRT: OFF';
+    });
   }
   renderCrt();
-  crtBtn?.addEventListener('click', () => {
+  function toggleCrt() {
     crtOn = !crtOn;
     writeJson(STORAGE_KEYS.crt, crtOn);
     renderCrt();
     showToast(crtOn ? 'CRT scanlines enabled' : 'CRT scanlines disabled');
-  });
+  }
+  crtBtn?.addEventListener('click', toggleCrt);
+  drawerCrtBtn?.addEventListener('click', toggleCrt);
 
   // ==================== PARALLAX & SNOW ====================
   const fx = initParallaxAndSnow({
@@ -144,15 +189,77 @@ function main() {
     getReducedMotion,
   });
 
+  // ==================== BURGER MENU & MULTI-PAGE ROUTER ====================
+  const burgerBtn = document.getElementById('burger-btn');
+  const navDrawer = document.getElementById('nav-drawer');
+  const navBackdrop = document.getElementById('nav-backdrop');
+  const drawerCloseBtn = document.getElementById('drawer-close-btn');
+  const pageSections = Array.from(document.querySelectorAll('.page[data-page]'));
+  const routeLinks = Array.from(document.querySelectorAll('[data-route-link]'));
+  let activeRoute = 'home';
+
+  function closeDrawer({ returnFocus = false } = {}) {
+    if (!navDrawer || navDrawer.hidden) return;
+    navDrawer.hidden = true;
+    if (navBackdrop) navBackdrop.hidden = true;
+    burgerBtn?.setAttribute('aria-expanded', 'false');
+    if (returnFocus) burgerBtn?.focus();
+  }
+
+  function openDrawer() {
+    if (!navDrawer) return;
+    navDrawer.hidden = false;
+    if (navBackdrop) navBackdrop.hidden = false;
+    burgerBtn?.setAttribute('aria-expanded', 'true');
+    drawerCloseBtn?.focus();
+  }
+
+  burgerBtn?.addEventListener('click', () => {
+    if (navDrawer?.hidden) openDrawer();
+    else closeDrawer({ returnFocus: true });
+  });
+  drawerCloseBtn?.addEventListener('click', () => closeDrawer({ returnFocus: true }));
+  navBackdrop?.addEventListener('click', () => closeDrawer({ returnFocus: true }));
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && navDrawer && !navDrawer.hidden) {
+      closeDrawer({ returnFocus: true });
+    }
+  });
+
+  function applyRoute(rawHash = window.location.hash, { scrollTop = true } = {}) {
+    const nextRoute = resolveRoute(rawHash);
+    activeRoute = nextRoute;
+    pageSections.forEach((sec) => {
+      sec.hidden = sec.dataset.page !== nextRoute;
+    });
+    routeLinks.forEach((link) => {
+      if (link.dataset.routeLink === nextRoute) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+    document.title = ROUTE_META[nextRoute].title;
+    closeDrawer({ returnFocus: false });
+    if (scrollTop) window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  window.addEventListener('hashchange', () => applyRoute(window.location.hash));
+  document.getElementById('hero-explore-btn')?.addEventListener('click', () => {
+    document.getElementById('home-apps')?.scrollIntoView({ behavior: getReducedMotion() ? 'auto' : 'smooth' });
+  });
+
   // ==================== JINGLEBOX '96 AUDIO ====================
   const eqBars = Array.from(document.querySelectorAll('#eq-bars .eq-bar'));
   const jingleStatusEl = document.getElementById('jingle-status');
   const jinglePlayBtn = document.getElementById('jingle-play-btn');
   const jingleMiniPlayBtn = document.getElementById('jingle-mini-play-btn');
+  const topPlayBtn = document.getElementById('top-play-btn');
   const heroPlayBtn = document.getElementById('hero-play-btn');
   const jingleStopBtn = document.getElementById('jingle-stop-btn');
   const jingleVoiceBtn = document.getElementById('jingle-voice-btn');
   const jingleSfxBtn = document.getElementById('jingle-sfx-btn');
+  const drawerSfxBtn = document.getElementById('drawer-sfx-btn');
   const jingleBpm = document.getElementById('jingle-bpm');
   const jingleBpmVal = document.getElementById('jingle-bpm-val');
   const jingleVol = document.getElementById('jingle-vol');
@@ -162,32 +269,28 @@ function main() {
 
   const audio = new JingleAudioEngine({
     onStateChange(state) {
-      if (jingleStatusEl) {
-        jingleStatusEl.textContent = `${state.playing ? '♪ PLAYING' : 'PAUSED'} · ${state.voiceLabel}`;
-      }
-      if (jinglePlayBtn) {
-        jinglePlayBtn.textContent = state.playing ? '❚❚ PAUSE' : '▶ PLAY';
-      }
+      if (jingleStatusEl) jingleStatusEl.textContent = `${state.playing ? '♪ PLAYING' : 'PAUSED'} · ${state.voiceLabel}`;
+      if (jinglePlayBtn) jinglePlayBtn.textContent = state.playing ? '❚❚ PAUSE' : '▶ PLAY';
       if (jingleMiniPlayBtn) {
         jingleMiniPlayBtn.textContent = state.playing ? '❚❚' : '▶';
         jingleMiniPlayBtn.setAttribute('aria-label', state.playing ? 'Pause Jingle Bells' : 'Play Jingle Bells');
       }
-      if (heroPlayBtn) {
-        heroPlayBtn.textContent = state.playing ? '❚❚ PAUSE JINGLE BELLS' : '▶ PLAY JINGLE BELLS';
+      if (topPlayBtn) {
+        topPlayBtn.textContent = state.playing ? '❚❚' : '▶';
+        topPlayBtn.setAttribute('aria-label', state.playing ? 'Pause Jingle Bells' : 'Play Jingle Bells');
       }
-      if (jingleSfxBtn) {
-        jingleSfxBtn.setAttribute('aria-pressed', String(state.sfxEnabled));
-        jingleSfxBtn.textContent = state.sfxEnabled ? 'SFX ON' : 'SFX OFF';
-      }
-      if (!state.playing) {
-        eqBars.forEach((b) => { b.style.height = '4px'; });
-      }
+      if (heroPlayBtn) heroPlayBtn.textContent = state.playing ? '❚❚ PAUSE JINGLE BELLS' : '▶ PLAY JINGLE BELLS';
+      [jingleSfxBtn, drawerSfxBtn].forEach((b) => {
+        if (!b) return;
+        b.setAttribute('aria-pressed', String(state.sfxEnabled));
+        b.textContent = state.sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+      });
+      if (!state.playing) eqBars.forEach((b) => { b.style.height = '4px'; });
     },
     onBeat(beat) {
       if (getReducedMotion()) return;
       eqBars.forEach((bar, i) => {
-        const wave = 5 + ((beat * 7 + i * 5) % 19);
-        bar.style.height = `${wave}px`;
+        bar.style.height = `${5 + ((beat * 7 + i * 5) % 19)}px`;
       });
     },
   });
@@ -201,27 +304,22 @@ function main() {
   async function toggleMusic(e) {
     const playing = await audio.toggle();
     if (playing && e) {
-      fx.spawnBurst(e.clientX || window.innerWidth / 2, e.clientY || 180, 20);
+      fx.spawnBurst(e.clientX || window.innerWidth / 2, e.clientY || 180, 18);
       showToast('♪ Now playing: Jingle Bells (90s Synth)');
     }
   }
-
   jinglePlayBtn?.addEventListener('click', toggleMusic);
   jingleMiniPlayBtn?.addEventListener('click', toggleMusic);
-  heroPlayBtn?.addEventListener('click', async (e) => {
-    await toggleMusic(e);
-    if (jinglebox?.classList.contains('is-collapsed')) {
-      jinglebox.classList.remove('is-collapsed');
-      jingleCollapseBtn?.setAttribute('aria-expanded', 'true');
-      if (jingleCollapseBtn) jingleCollapseBtn.textContent = '_';
-    }
-  });
+  topPlayBtn?.addEventListener('click', toggleMusic);
+  heroPlayBtn?.addEventListener('click', toggleMusic);
   jingleStopBtn?.addEventListener('click', () => audio.stop());
   jingleVoiceBtn?.addEventListener('click', () => {
     audio.cycleVoice();
     audio.playSfx('chime');
   });
-  jingleSfxBtn?.addEventListener('click', () => audio.setSfxEnabled(!audio.sfxEnabled));
+  function toggleSfx() { audio.setSfxEnabled(!audio.sfxEnabled); }
+  jingleSfxBtn?.addEventListener('click', toggleSfx);
+  drawerSfxBtn?.addEventListener('click', toggleSfx);
   jingleBpm?.addEventListener('input', (e) => {
     const val = Number(e.target.value);
     if (jingleBpmVal) jingleBpmVal.textContent = String(val);
@@ -235,13 +333,12 @@ function main() {
 
   // ==================== FLYING SANTA BONUS ====================
   const santaBtn = document.getElementById('santa-btn');
-  santaBtn?.addEventListener('click', (e) => {
+  santaBtn?.addEventListener('click', () => {
     const rect = santaBtn.getBoundingClientRect();
     fx.spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 32);
     audio.playSfx('santa');
     addCheer(100);
     showToast('HO HO HO! Santa Moon Bonus +100 CHEER!');
-    void e;
   });
 
   // ==================== TREE DECORATOR ====================
@@ -263,6 +360,25 @@ function main() {
     ? createTreeState(savedTree.ornaments, savedTree.lightMode)
     : randomizeOrnaments(seededRng);
 
+  function updateProgressBadges() {
+    const nOrn = treeState.ornaments.length;
+    const gProg = getGiftProgress(giftState);
+    const hi = arcadeState.highScore;
+    const nMsg = localEntries.length + remoteEntries.length;
+    const setTxt = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+    setTxt('nav-meta-tree', `${nOrn} ORN`);
+    setTxt('card-prog-tree', `${nOrn} ornament${nOrn === 1 ? '' : 's'}`);
+    setTxt('nav-meta-gifts', `${gProg.opened}/${gProg.total}`);
+    setTxt('card-prog-gifts', gProg.complete ? 'ALL 9 OPEN ★' : `${gProg.opened} / ${gProg.total} opened`);
+    setTxt('nav-meta-game', `HI ${hi}`);
+    setTxt('card-prog-game', `HI-SCORE: ${hi}`);
+    setTxt('nav-meta-gb', `${nMsg} MSG`);
+    setTxt('card-prog-gb', `${nMsg} message${nMsg === 1 ? '' : 's'}`);
+  }
+
   function renderPalette() {
     if (!paletteEl) return;
     paletteEl.replaceChildren();
@@ -271,13 +387,11 @@ function main() {
       btn.type = 'button';
       btn.className = 'orn-btn';
       btn.setAttribute('aria-pressed', String(orn.id === selectedOrnamentId));
-
       const icon = document.createElement('span');
       icon.textContent = orn.glyph;
       icon.setAttribute('aria-hidden', 'true');
       const label = document.createElement('span');
       label.textContent = orn.label;
-
       btn.append(icon, label);
       btn.addEventListener('click', () => {
         selectedOrnamentId = orn.id;
@@ -311,6 +425,7 @@ function main() {
   function placeAt(xPct, yPct, clientX, clientY) {
     treeState = placeOrnament(treeState, { ornamentId: selectedOrnamentId, x: xPct, y: yPct });
     renderTree();
+    updateProgressBadges();
     audio.playSfx('ornament');
     addCheer(5);
     fx.spawnBurst(clientX, clientY, 10);
@@ -318,27 +433,20 @@ function main() {
 
   treeStage?.addEventListener('click', (e) => {
     const rect = treeStage.getBoundingClientRect();
-    const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-    const yPct = ((e.clientY - rect.top) / rect.height) * 100;
-    placeAt(xPct, yPct, e.clientX, e.clientY);
+    placeAt(((e.clientX - rect.left) / rect.width) * 100, ((e.clientY - rect.top) / rect.height) * 100, e.clientX, e.clientY);
   });
-
   treeStage?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       const rect = treeStage.getBoundingClientRect();
-      const xPct = 28 + Math.random() * 44;
-      const yPct = 24 + Math.random() * 52;
-      placeAt(xPct, yPct, rect.left + rect.width / 2, rect.top + rect.height / 2);
+      placeAt(28 + Math.random() * 44, 24 + Math.random() * 52, rect.left + rect.width / 2, rect.top + rect.height / 2);
     }
   });
-
   treeLightsBtn?.addEventListener('click', () => {
     treeState = cycleLightMode(treeState);
     renderTree();
     audio.playSfx('chime');
   });
-
   let stormOn = false;
   treeStormBtn?.addEventListener('click', () => {
     stormOn = !stormOn;
@@ -347,24 +455,23 @@ function main() {
     treeStormBtn.textContent = stormOn ? 'BLIZZARD: ON' : 'BLIZZARD: OFF';
     showToast(stormOn ? 'Blizzard mode activated!' : 'Calm snowfall restored');
   });
-
   document.getElementById('tree-auto-btn')?.addEventListener('click', () => {
     treeState = randomizeOrnaments();
     renderTree();
+    updateProgressBadges();
     audio.playSfx('gift');
     showToast('Auto-decorated your pixel pine!');
   });
   document.getElementById('tree-undo-btn')?.addEventListener('click', () => {
     treeState = undoOrnament(treeState);
     renderTree();
+    updateProgressBadges();
   });
   document.getElementById('tree-clear-btn')?.addEventListener('click', () => {
     treeState = clearOrnaments(treeState);
     renderTree();
+    updateProgressBadges();
   });
-
-  renderPalette();
-  renderTree();
 
   // ==================== GIFT UNWRAPPER ====================
   const giftGrid = document.getElementById('gift-grid');
@@ -378,7 +485,7 @@ function main() {
     const h3 = document.createElement('h3');
     h3.textContent = `GIFT #${gift.id}: ${gift.title}`;
     const p = document.createElement('p');
-    p.style.margin = '0';
+    p.className = 'no-margin';
     p.textContent = gift.body;
     const code = document.createElement('span');
     code.className = 'gift-code';
@@ -394,7 +501,6 @@ function main() {
         : `OPENED: ${progress.opened} / ${progress.total}`;
     }
     writeJson(STORAGE_KEYS.gifts, giftState.openedIds);
-
     if (!giftGrid) return;
     giftGrid.replaceChildren();
     for (const gift of GIFTS) {
@@ -404,7 +510,6 @@ function main() {
       btn.className = `gift-tile${opened ? ' is-opened' : ''}`;
       btn.style.background = gift.box;
       btn.setAttribute('aria-label', opened ? `Opened gift ${gift.id}: ${gift.title}` : `Unwrap gift ${gift.id}`);
-
       if (!opened) {
         const rv = document.createElement('span');
         rv.className = 'ribbon-v';
@@ -424,12 +529,12 @@ function main() {
         lbl.textContent = 'OPEN';
         btn.append(check, lbl);
       }
-
       btn.addEventListener('click', (e) => {
         const res = openGift(giftState, gift.id);
         giftState = res.state;
         showGiftDetails(gift);
         renderGifts();
+        updateProgressBadges();
         if (res.newlyOpened) {
           audio.playSfx('gift');
           addCheer(25);
@@ -443,21 +548,20 @@ function main() {
       giftGrid.append(btn);
     }
   }
-
   document.getElementById('gift-reset-btn')?.addEventListener('click', () => {
     giftState = resetGifts();
     renderGifts();
+    updateProgressBadges();
     if (giftReveal) {
       giftReveal.replaceChildren();
       const h3 = document.createElement('h3');
       h3.textContent = 'ALL GIFTS RE-WRAPPED!';
       const p = document.createElement('p');
-      p.style.margin = '0';
+      p.className = 'no-margin';
       p.textContent = 'Ready for another unwrap round!';
       giftReveal.append(h3, p);
     }
   });
-  renderGifts();
 
   // ==================== SNOWBALL ARCADE ====================
   const arcadeGrid = document.getElementById('arcade-grid');
@@ -514,6 +618,7 @@ function main() {
     const res = hitSlot(arcadeState, slot);
     arcadeState = res.state;
     writeJson(STORAGE_KEYS.highScore, arcadeState.highScore);
+    updateProgressBadges();
     if (res.kind === 'coal') {
       audio.playSfx('coal');
       if (arcadeStatusEl) arcadeStatusEl.textContent = 'OUCH! Coal -5 (combo reset)';
@@ -536,7 +641,7 @@ function main() {
   arcadeStartBtn?.addEventListener('click', () => {
     stopArcadeTimers();
     arcadeState = startArcade(arcadeState, Date.now(), APP_CONFIG.arcadeDurationMs);
-    if (arcadeStatusEl) arcadeStatusEl.textContent = 'GO! Click targets or press keys 1–9!';
+    if (arcadeStatusEl) arcadeStatusEl.textContent = 'GO! Tap targets or press keys 1–9!';
     renderArcade();
 
     arcadeSpawnTimer = window.setInterval(() => {
@@ -562,17 +667,16 @@ function main() {
       if (!arcadeState.active) {
         stopArcadeTimers();
         writeJson(STORAGE_KEYS.highScore, arcadeState.highScore);
+        updateProgressBadges();
         audio.playSfx('gift');
-        if (arcadeStatusEl) {
-          arcadeStatusEl.textContent = `TIME UP! Score ${arcadeState.score} · Hi-Score ${arcadeState.highScore}`;
-        }
-        showToast(`Snowball Arcade over! Final score: ${arcadeState.score}`);
+        if (arcadeStatusEl) arcadeStatusEl.textContent = `TIME UP! Score ${arcadeState.score} · Hi-Score ${arcadeState.highScore}`;
+        showToast(`Snowball Arcade over! Score: ${arcadeState.score}`);
       }
     }, 200);
   });
 
   window.addEventListener('keydown', (e) => {
-    if (!arcadeState.active) return;
+    if (!arcadeState.active || activeRoute !== 'game') return;
     if (e.target instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
     if (e.key >= '1' && e.key <= '9') {
       const idx = Number(e.key) - 1;
@@ -581,8 +685,6 @@ function main() {
       handleArcadeHit(idx, rect ? rect.left + rect.width / 2 : 0, rect ? rect.top + rect.height / 2 : 0);
     }
   });
-
-  renderArcade();
 
   // ==================== E-CARD MAKER ====================
   const cardToInput = document.getElementById('card-to');
@@ -626,7 +728,6 @@ function main() {
     showToast(`Loaded shared e-card from ${sharedCard.from}!`);
   }
   renderCardPreview();
-
   [cardToInput, cardFromInput, cardWishInput, cardThemeSelect].forEach((el) => {
     el?.addEventListener('input', renderCardPreview);
     el?.addEventListener('change', renderCardPreview);
@@ -656,7 +757,6 @@ function main() {
     canvas.height = 400;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-
     const themes = {
       midnight: { bg: '#0b1433', border: '#ffd94a', fg: '#fff6d6', accent: '#6be8ff' },
       win95: { bg: '#c4c8d0', border: '#ffffff', fg: '#0b2b8a', accent: '#111521' },
@@ -671,7 +771,6 @@ function main() {
     ctx.strokeRect(20, 20, 600, 360);
     ctx.lineWidth = 3;
     ctx.strokeRect(34, 34, 572, 332);
-
     ctx.textAlign = 'center';
     ctx.fillStyle = t.accent;
     ctx.font = 'bold 20px monospace';
@@ -679,31 +778,21 @@ function main() {
     ctx.fillStyle = t.fg;
     ctx.font = 'bold 22px monospace';
     ctx.fillText(`TO: ${card.to}`, 320, 134);
-
     ctx.font = '22px monospace';
     const words = card.wish.split(/\s+/);
     const lines = [];
     let line = '';
     for (const word of words) {
       const test = line ? `${line} ${word}` : word;
-      if (test.length > 36) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = test;
-      }
+      if (test.length > 36) { lines.push(line); line = word; } else { line = test; }
     }
     if (line) lines.push(line);
-    lines.slice(0, 4).forEach((ln, idx) => {
-      ctx.fillText(ln, 320, 192 + idx * 32);
-    });
-
+    lines.slice(0, 4).forEach((ln, idx) => ctx.fillText(ln, 320, 192 + idx * 32));
     ctx.fillStyle = t.accent;
     ctx.font = 'bold 20px monospace';
     ctx.fillText(`FROM: ${card.from}`, 320, 322);
     ctx.font = '14px monospace';
     ctx.fillText("XMAS '96 Arcade OS · Developed by pheonix14", 320, 352);
-
     const a = document.createElement('a');
     a.download = 'xmas96-card.png';
     a.href = canvas.toDataURL('image/png');
@@ -712,9 +801,11 @@ function main() {
     showToast('Downloaded xmas96-card.png!');
   });
 
-  // ==================== SHARED GUESTBOOK ====================
+  // ==================== SHARED GUESTBOOK (HOME + FULL PAGE) ====================
   const guestListEl = document.getElementById('guestbook-list');
+  const homeGuestListEl = document.getElementById('home-guestbook-list');
   const guestCountEl = document.getElementById('guestbook-count');
+  const homeGuestCountEl = document.getElementById('home-gb-count');
   const guestStatusEl = document.getElementById('guestbook-status');
   const guestSyncEl = document.getElementById('guestbook-sync-label');
   const dialog = document.getElementById('guestbook-dialog');
@@ -754,69 +845,66 @@ function main() {
     });
   }
 
+  function createGuestEntryNode(entry) {
+    const card = document.createElement('article');
+    card.className = 'guest-entry';
+    const head = document.createElement('div');
+    head.className = 'guest-entry-head';
+    const author = document.createElement('span');
+    author.className = 'guest-author';
+    author.textContent = `${stampGlyph(entry.stamp)} ${entry.name}`;
+    const badge = document.createElement('span');
+    badge.className = `guest-badge source-${entry.source}`;
+    badge.textContent = entry.source === 'local' ? 'PENDING LOCAL' : entry.source === 'starter' ? 'HOST' : 'PUBLIC';
+    head.append(author, badge);
+
+    const msg = document.createElement('p');
+    msg.className = 'guest-msg';
+    msg.textContent = entry.message;
+
+    const foot = document.createElement('div');
+    foot.className = 'guest-foot';
+    const date = document.createElement('span');
+    date.textContent = formatDateShort(entry.createdAt);
+    foot.append(date);
+
+    if (entry.url) {
+      const link = document.createElement('a');
+      link.href = entry.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = entry.source === 'local'
+        ? 'Publish on GitHub ↗'
+        : entry.source === 'starter'
+          ? 'Visit GitHub ↗'
+          : 'View Issue ↗';
+      foot.append(link);
+    }
+
+    card.append(head, msg, foot);
+    return card;
+  }
+
+  function renderGuestbookList(container, entries) {
+    if (!container) return;
+    container.replaceChildren();
+    if (entries.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'guestbook-note';
+      empty.textContent = "No messages yet — be the first to sign the XMAS '96 wall!";
+      container.append(empty);
+      return;
+    }
+    entries.forEach((entry) => container.append(createGuestEntryNode(entry)));
+  }
+
   function renderGuestbook() {
     const merged = [...localEntries, ...remoteEntries];
     if (guestCountEl) guestCountEl.textContent = String(merged.length);
-    if (!guestListEl) return;
-    guestListEl.replaceChildren();
-
-    if (merged.length === 0) {
-      const empty = document.createElement('p');
-      empty.className = 'guestbook-note';
-      empty.textContent = 'No messages yet — be the first to sign the XMAS \'96 wall!';
-      guestListEl.append(empty);
-      return;
-    }
-
-    for (const entry of merged) {
-      const card = document.createElement('article');
-      card.className = 'guest-entry';
-
-      const head = document.createElement('div');
-      head.className = 'guest-entry-head';
-
-      const author = document.createElement('span');
-      author.className = 'guest-author';
-      author.textContent = `${stampGlyph(entry.stamp)} ${entry.name}`;
-
-      const badge = document.createElement('span');
-      badge.className = `guest-badge source-${entry.source}`;
-      badge.textContent =
-        entry.source === 'local'
-          ? 'PENDING LOCAL'
-          : entry.source === 'starter'
-            ? 'HOST'
-            : 'PUBLIC';
-
-      head.append(author, badge);
-
-      const msg = document.createElement('p');
-      msg.className = 'guest-msg';
-      msg.textContent = entry.message;
-
-      const foot = document.createElement('div');
-      foot.className = 'guest-foot';
-      const date = document.createElement('span');
-      date.textContent = formatDateShort(entry.createdAt);
-      foot.append(date);
-
-      if (entry.url) {
-        const link = document.createElement('a');
-        link.href = entry.url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.textContent =
-          entry.source === 'local'
-            ? 'Publish on GitHub ↗'
-            : entry.source === 'starter'
-              ? 'Visit GitHub ↗'
-              : 'View Issue ↗';
-        foot.append(link);
-      }
-
-      card.append(head, msg, foot);
-      guestListEl.append(card);
-    }
+    if (homeGuestCountEl) homeGuestCountEl.textContent = String(merged.length);
+    renderGuestbookList(guestListEl, merged);
+    renderGuestbookList(homeGuestListEl, merged.slice(0, 4));
+    updateProgressBadges();
   }
 
   async function loadGuestbook({ checkLiveApi = false } = {}) {
@@ -867,21 +955,15 @@ function main() {
   }
 
   function clearFormErrors() {
-    if (gbErrorSummary) {
-      gbErrorSummary.hidden = true;
-      gbErrorSummary.textContent = '';
-    }
-    if (gbNameErr) {
-      gbNameErr.hidden = true;
-      gbNameErr.textContent = '';
-    }
-    if (gbMsgErr) {
-      gbMsgErr.hidden = true;
-      gbMsgErr.textContent = '';
-    }
+    [gbErrorSummary, gbNameErr, gbMsgErr].forEach((el) => {
+      if (!el) return;
+      el.hidden = true;
+      el.textContent = '';
+    });
   }
 
   function openGuestbookModal(opener) {
+    closeDrawer({ returnFocus: false });
     lastOpener = opener || null;
     clearFormErrors();
     if (gbPublishBox) gbPublishBox.hidden = true;
@@ -893,9 +975,7 @@ function main() {
 
   function closeGuestbookModal() {
     if (dialog?.open) dialog.close();
-    if (lastOpener && typeof lastOpener.focus === 'function') {
-      lastOpener.focus();
-    }
+    if (lastOpener && typeof lastOpener.focus === 'function') lastOpener.focus();
   }
 
   document.querySelectorAll('.js-open-guestbook').forEach((btn) => {
@@ -903,9 +983,7 @@ function main() {
   });
   document.getElementById('gb-close-btn')?.addEventListener('click', closeGuestbookModal);
   document.getElementById('gb-cancel-btn')?.addEventListener('click', closeGuestbookModal);
-  dialog?.addEventListener('click', (e) => {
-    if (e.target === dialog) closeGuestbookModal();
-  });
+  dialog?.addEventListener('click', (e) => { if (e.target === dialog) closeGuestbookModal(); });
   dialog?.addEventListener('close', () => {
     if (lastOpener && typeof lastOpener.focus === 'function') lastOpener.focus();
   });
@@ -925,20 +1003,13 @@ function main() {
     });
 
     if (!checked.ok) {
-      const msgs = Object.values(checked.errors);
       if (gbErrorSummary) {
-        gbErrorSummary.textContent = msgs.join(' ');
+        gbErrorSummary.textContent = Object.values(checked.errors).join(' ');
         gbErrorSummary.hidden = false;
         gbErrorSummary.focus();
       }
-      if (checked.errors.name && gbNameErr) {
-        gbNameErr.textContent = checked.errors.name;
-        gbNameErr.hidden = false;
-      }
-      if (checked.errors.message && gbMsgErr) {
-        gbMsgErr.textContent = checked.errors.message;
-        gbMsgErr.hidden = false;
-      }
+      if (checked.errors.name && gbNameErr) { gbNameErr.textContent = checked.errors.name; gbNameErr.hidden = false; }
+      if (checked.errors.message && gbMsgErr) { gbMsgErr.textContent = checked.errors.message; gbMsgErr.hidden = false; }
       return;
     }
 
@@ -952,7 +1023,6 @@ function main() {
       source: 'local',
       url: issueUrl,
     });
-
     if (entry) {
       localEntries = [entry, ...localEntries].slice(0, 10);
       writeJson(STORAGE_KEYS.localGuestbook, localEntries);
@@ -960,15 +1030,18 @@ function main() {
 
     renderGuestbook();
     if (gbGithubLink) gbGithubLink.href = issueUrl;
-    if (gbPublishBox) gbPublishBox.hidden = false;
-    if (guestStatusEl) guestStatusEl.textContent = 'Message saved locally. Click Post Publicly on GitHub to share with all visitors.';
+    if (gbPublishBox) {
+      gbPublishBox.hidden = false;
+      gbPublishBox.scrollIntoView({ behavior: getReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+    }
+    if (guestStatusEl) guestStatusEl.textContent = 'Message saved! Click Post Publicly on GitHub to share with all visitors.';
     gbForm.reset();
     if (gbCharCount) gbCharCount.textContent = '0 / 280';
 
     addCheer(50);
     audio.playSfx('gift');
     fx.spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 26);
-    showToast('Saved! Click "Post Publicly on GitHub" to share with everyone!');
+    showToast('Saved to Home + Wall! Post on GitHub to share globally.');
   });
 
   document.getElementById('guestbook-refresh-btn')?.addEventListener('click', () => {
@@ -976,6 +1049,13 @@ function main() {
     showToast('Guestbook refreshed!');
   });
 
+  // Initial render sequence
+  renderPalette();
+  renderTree();
+  renderGifts();
+  renderArcade();
+  updateProgressBadges();
+  applyRoute(window.location.hash, { scrollTop: false });
   loadGuestbook({ checkLiveApi: false });
 }
 

@@ -7,6 +7,8 @@ export const APP_CONFIG = Object.freeze({
   guestbookJsonPath: './data/guestbook.json',
   maxGuestbookEntries: 50,
   baseHitCount: 1996,
+  visitNamespace: 'pheonix14-xmas-2026',
+  visitKey: 'visits',
   arcadeDurationMs: 30000,
 });
 
